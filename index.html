@@ -780,7 +780,7 @@ if (false && typeof module !== 'undefined') module.exports = { MATCH_MS, AUTO_MS
   playoffPlan, playoffChampion, simRobot, rankings, oprAll, teamStats, genSchedule, schedStats, scheduleOptions, nextChooser, buildSeries, seriesState, groupStandings, fmtClock, estTime, remainingMs, solve };
 
 // ===== NÚCLEO: Firebase, estado, utilidades, reloj sincronizado, sonido, router =====
-const APP_VERSION = 25;
+const APP_VERSION = 26;
 async function refreshApp(){
   try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister()); }
        if(window.caches){ (await caches.keys()).forEach(k=>caches.delete(k)); } }catch(e){}
@@ -1140,8 +1140,6 @@ function viewMenu() {
      ${tile('#/ref/red', 'red', 'Referee Rojo', 'Anota la alianza roja por robot', head || r === 'red', 'Solo Referee Rojo')}
      ${tile('#/ref/blue', 'blue', 'Referee Azul', 'Anota la alianza azul por robot', head || r === 'blue', 'Solo Referee Azul')}
      ${tile('#/op', '', 'Operador de stream', 'Escenas, temporizadores y anuncios', head || r === 'operator', 'Solo Operador')}
-     ${tile('#/stream', '', 'Stream', 'Pantalla para proyectar (solo números)', true)}
-     ${tile('#/rank', '', 'Rankings', 'Posiciones, OPR y estadísticas por equipo', true)}
    </div>
    <div class="sponsors"><span class="mut disp" style="letter-spacing:.2em">PRESENTADO POR</span>
      <img class="lbfull" src="${IMG.lambot_full}" alt="LamBot"><div class="pill vit"><img src="${IMG.vitronik_icon}" alt="Vitronik"></div></div></div>`;
