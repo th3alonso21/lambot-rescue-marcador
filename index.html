@@ -780,7 +780,7 @@ if (false && typeof module !== 'undefined') module.exports = { MATCH_MS, AUTO_MS
   playoffPlan, playoffChampion, simRobot, rankings, oprAll, teamStats, genSchedule, schedStats, scheduleOptions, nextChooser, buildSeries, seriesState, groupStandings, fmtClock, estTime, remainingMs, solve };
 
 // ===== NÚCLEO: Firebase, estado, utilidades, reloj sincronizado, sonido, router =====
-const APP_VERSION = 22;
+const APP_VERSION = 23;
 async function refreshApp(){
   try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister()); }
        if(window.caches){ (await caches.keys()).forEach(k=>caches.delete(k)); } }catch(e){}
@@ -865,7 +865,7 @@ async function logout() { await signOut(fb.auth); location.hash = '#/'; }
 const subs = [];
 function listen(path, fn, isDoc) {
   const ref = isDoc ? D(path) : C(path);
-  const un = onSnapshot(ref, snap => { fn(snap); scheduleRender(); }, err => { console.warn('listen', path, err.code); });
+  const un = onSnapshot(ref, snap => { fn(snap); scheduleRender(); }, err => { console.warn('listen', path, err.code); if (!S._lerr) S._lerr = {}; if (!S._lerr[path]) { S._lerr[path] = 1; toast('Sin permiso o sin conexión leyendo ' + path + ': ' + (err.code || ''), true); } });
   subs.push(un); return un;
 }
 function startData() {
@@ -1181,7 +1181,7 @@ async function ensureScore(mid, color) {
   try {
     const ref = D('scores/' + key); const d = await getDoc(ref);
     if (!d.exists()) { const robots = {}; (m[color] || []).forEach(t => robots[t] = emptyRobot()); await setDoc(ref, { matchId: mid, color, robots, confirmed: false, log: [] }); }
-  } catch (e) { toast('No se pudo preparar el marcador', true); }
+  } catch (e) { console.warn(e); toast('No se pudo preparar el marcador: ' + (e.code || e.message), true); }
   _ensuring.delete(key);
 }
 
@@ -1193,7 +1193,7 @@ function viewRef(r) {
   if (!m && S.role !== 'head') return shell(ttl, `<div class="card ${color}" style="margin-top:12px;text-align:center"><div class="disp" style="font-size:34px">Esperando match</div><p class="mut">El Head Referee te asignará el siguiente match. Esta pantalla cambia sola cuando lo active.</p></div>`, { timer: true, back: true });
   if (!m) return shell(ttl, refPicker(color), { timer: true, back: true });
   const doc = scoreDoc(m.id, color);
-  if (!doc) { if (S.role === 'head' || refEnabled(m)) ensureScore(m.id, color); return shell(ttl, '<p class="mut">Preparando el marcador… Espera a que el Head Referee inicie el match.</p>', { timer: true, back: true }); }
+  if (!doc) { if (S.role === 'head' || (ctlM().matchId === m.id && derivedStatus() !== 'idle')) ensureScore(m.id, color); return shell(ttl, '<p class="mut">Preparando el marcador… Espera a que el Head Referee inicie el match.</p>', { timer: true, back: true }); }
   return shell(ttl + ' · ' + m.label, refScore(m, color, doc), { timer: true, back: true, cls: 'refwrap wide', extra: S.role === 'head' ? '<a class="btn primary sm" href="#/head/partido">← Volver al Head</a>' : '' }) + phaseBarHTML(m, color);
 }
 
@@ -1207,7 +1207,16 @@ function refPicker(color) {
 ACTS.refType = el => { R.type = el.dataset.t; scheduleRender(); };
 ACTS.refPick = el => { if (S.role !== 'head') return; const color = route().a; R.robot = null; R.phase = null; location.hash = `#/ref/${color}/${el.dataset.id}`; };
 
-function refEnabled(m) { const e = elapsedMs(); return ctlM().matchId === m.id && (m.status === 'live' || m.status === 'review') && derivedStatus() !== 'idle' && e !== null && e >= 0; }
+// v23: el referee ya no depende de que su reloj esté perfecto. Si el reloj no sincronizó (S.offsetOk=false) se habilita en cuanto el Head inicia el match;
+// si sí sincronizó, se habilita al terminar la cuenta regresiva. Tampoco depende de que m.status ya diga 'live' (basta con que el control esté corriendo).
+function refEnabled(m) {
+  const c = ctlM(); if (c.matchId !== m.id || m.status === 'published') return false;
+  const st = derivedStatus(); if (st === 'idle') return false;
+  if (!(m.status === 'live' || m.status === 'review' || c.status === 'running' || st === 'ended')) return false;
+  const e = elapsedMs(); if (e === null) return false;
+  return S.offsetOk ? e >= -300 : true;
+}
+function refWhy(m) { const c = ctlM(); return `Diagnóstico: rol=${S.role} · match activo=${c.matchId === m.id ? 'sí' : 'no'} · control=${c.status || 'idle'} · match=${m.status} · reloj=${S.offsetOk ? 'ok' : 'sin sincronizar'}`; }
 // En la pantalla de Referee (rojo/azul) nadie anota hasta que el match haya iniciado (cuenta regresiva incluida), ni siquiera el Head.
 // El Head sí puede corregir libremente un match que ya terminó, uno que no es el activo, o desde su propio panel.
 const preStart = m => ctlM().matchId === m.id && m.status !== 'published' && m.status !== 'review' && !refEnabled(m);
@@ -1229,7 +1238,7 @@ function refScore(m, color, doc, emb) {
      <div class="row"><span class="chip ${doc.confirmed ? 'gr' : 'mut'}">${doc.confirmed ? 'Confirmado' : 'Sin confirmar'}</span>
      <span class="mut" style="font-size:13px">Rival: <b class="num" style="color:var(--txt)">${opp.score}</b></span>
      <span class="seg"><button class="${dual ? 'on' : ''}" data-act="refModeSet" data-v="alliance">2 robots</button><button class="${dual ? '' : 'on'}" data-act="refModeSet" data-v="robot">1 robot</button></span></div></div>
-     ${ro ? `<div class="card" style="margin-top:10px;border-color:var(--or)">${m.status === 'published' ? 'Este match ya está publicado. Solo el Head Referee puede editarlo.' : S.role === 'head' ? (derivedStatus() !== 'idle' ? 'Cuenta regresiva. Los botones se habilitan en cuanto empiece el match.' : 'El match todavía no inicia. Los botones se habilitan cuando lo inicies desde el panel del Head.') : ctlM().matchId !== m.id ? 'Este no es el match activo. Tus botones se habilitan cuando el Head Referee lo active e inicie.' : derivedStatus() !== 'idle' ? 'Cuenta regresiva. Podrás anotar en cuanto empiece el match.' : 'Esperando a que el Head Referee inicie el match. Tus botones se habilitan al iniciar.'}</div>` : ''}`;
+     ${ro ? `<div class="card" style="margin-top:10px;border-color:var(--or)">${m.status === 'published' ? 'Este match ya está publicado. Solo el Head Referee puede editarlo.' : S.role === 'head' ? (derivedStatus() !== 'idle' ? 'Cuenta regresiva. Los botones se habilitan en cuanto empiece el match.' : 'El match todavía no inicia. Los botones se habilitan cuando lo inicies desde el panel del Head.') : ctlM().matchId !== m.id ? 'Este no es el match activo. Tus botones se habilitan cuando el Head Referee lo active e inicie.' : derivedStatus() !== 'idle' ? 'Cuenta regresiva. Podrás anotar en cuanto empiece el match.' : 'Esperando a que el Head Referee inicie el match. Tus botones se habilitan al iniciar.'}${S.role === 'head' ? '' : `<div class="mut" style="font-size:11px;margin-top:6px">${esc(refWhy(m))}</div>`}</div>` : ''}`;
   const chips = dual ? '' : `<div class="robots">${tm.map(t => { const p = me.robots[t]; return `<button class="rbtn ${color} ${R.robot === t ? 'on' : ''}" data-act="refRobot" data-tid="${esc(t)}"><span class="n">${esc(tnum(t))}</span><span class="p">${esc(tname(t))} · ${p ? p.total : 0} pts</span></button>`; }).join('')}</div>`;
   const camHead = `<div class="row sb" style="margin:8px 0 6px"><b class="disp" style="font-size:20px">Cámara de Seguridad · vista lateral</b><span class="chip or">${PH_LABEL[ph]} · +${tbl[1]} / +${tbl[2]} / +${tbl[3]}</span></div>`;
   const cam = dual ? `<div class="cam">${camSplitSVG(tm, me, R.lastAdd, tbl, ro, color)}</div>` : `<div class="cam">${camSVG(me.lv, R.lastAdd, tbl, ro)}</div>`;
@@ -1289,7 +1298,7 @@ async function sw(fields, entry, tid, loc) {
   const { m, color, ref } = ctx(); if (!m || !canScore(m, color)) return;
   if (draftOn(m)) return dApply(m, color, loc, entry, tid);
   try { await updateDoc(ref, { ...fields, log: arrayUnion({ ...entry, tid: tid || R.robot, ts: nowS(), by: S.user.email, id: uid8() }) }); }
-  catch (e) { toast('No se pudo guardar. Revisa tu conexión.', true); }
+  catch (e) { console.warn(e); toast('No se pudo guardar: ' + (e.code || e.message), true); }
 }
 ACTS.cube = el => {
   const lv = +el.dataset.lv, d = +el.dataset.d, ph = curPhase(), k = PH_KEY[ph], tid = el.dataset.tid || R.robot;
