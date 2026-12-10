@@ -780,7 +780,7 @@ if (false && typeof module !== 'undefined') module.exports = { MATCH_MS, AUTO_MS
   playoffPlan, playoffChampion, simRobot, rankings, oprAll, teamStats, genSchedule, schedStats, scheduleOptions, nextChooser, buildSeries, seriesState, groupStandings, fmtClock, estTime, remainingMs, solve };
 
 // ===== NÚCLEO: Firebase, estado, utilidades, reloj sincronizado, sonido, router =====
-const APP_VERSION = 23;
+const APP_VERSION = 24;
 async function refreshApp(){
   try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister()); }
        if(window.caches){ (await caches.keys()).forEach(k=>caches.delete(k)); } }catch(e){}
@@ -1285,7 +1285,7 @@ ACTS.refRobot = el => { R.robot = el.dataset.tid; scheduleRender(); };
 ACTS.refPhase = el => { R.phase = el.dataset.p === 'live' ? null : el.dataset.p; if (R.phase === liveKey()) R.phase = null; scheduleRender(); };
 
 // ---------- escritura ----------
-function ctx() { const r = route(); const emb = r.view !== 'ref'; const mid = emb ? R.ovMid : r.b, color = emb ? R.ovColor : r.a; const m = matchById(mid); return { m, color, id: mid + '_' + color, ref: m && D('scores/' + mid + '_' + color) }; }
+function ctx() { const r = route(); const emb = r.view !== 'ref'; const mid = emb ? R.ovMid : (S.role === 'head' ? r.b : ctlM().matchId), color = emb ? R.ovColor : r.a; const m = matchById(mid); return { m, color, id: mid + '_' + color, ref: m && D('scores/' + mid + '_' + color) }; }
 function dApply(m, color, loc, entry, tid) {
   if (DR.mid !== m.id) { dReset(); DR.mid = m.id; }
   ['red', 'blue'].forEach(c => { const k = m.id + '_' + c; if (!DR.docs[k] && S.scores[k]) DR.docs[k] = JSON.parse(JSON.stringify(S.scores[k])); });
