@@ -801,7 +801,7 @@ if (false && typeof module !== 'undefined') module.exports = { MATCH_MS, AUTO_MS
   playoffPlan, playoffChampion, simRobot, rankings, oprAll, teamStats, genSchedule, schedStats, scheduleOptions, nextChooser, buildSeries, seriesState, groupStandings, fmtClock, estTime, remainingMs, solve };
 
 // ===== NÚCLEO: Firebase, estado, utilidades, reloj sincronizado, sonido, router =====
-const APP_VERSION = 29;
+const APP_VERSION = 30;
 async function refreshApp(){
   try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister()); }
        if(window.caches){ (await caches.keys()).forEach(k=>caches.delete(k)); } }catch(e){}
@@ -824,7 +824,7 @@ const S = {
 };
 const DEFAULT_SETTINGS = { qualStart: '09:00', practiceStart: '10:00', minutes: 10, refMode: 'alliance', autoBackup: true };
 const cfg = () => ({ ...DEFAULT_SETTINGS, ...(S.settings || {}) });
-const ROLE_NAME = { head: 'Head Referee', red: 'Referee Rojo', blue: 'Referee Azul', operator: 'Operador de stream', none: 'Sin acceso' };
+const ROLE_NAME = { head: 'Head Referee', red: 'Referee Rojo', blue: 'Referee Azul', operator: 'Operador de stream', mc: 'MC (maestro de ceremonias)', none: 'Sin acceso' };
 const COLOR_NAME = { red: 'Roja', blue: 'Azul' };
 const TYPE_NAME = { practice: 'Práctica', qual: 'Qualification', playoff: 'Playoffs', final: 'Finales' };
 
@@ -1061,10 +1061,11 @@ function route() {
 }
 function canView(v, a) {
   const r = S.role;
-  if (v === 'menu' || v === 'stream' || v === 'rank' || v === 'competencia' || v === 'mc') return true;
+  if (v === 'menu' || v === 'stream' || v === 'rank' || v === 'competencia') return true;
   if (r === 'head') return true;
   if (v === 'ref') return r === a;
   if (v === 'op') return r === 'operator';
+  if (v === 'mc') return r === 'mc';
   return false;
 }
 window.addEventListener('hashchange', () => { closeModal(); scheduleRender(); });
@@ -1161,7 +1162,7 @@ function viewMenu() {
      ${tile('#/head', '', 'Head Referee', 'Equipos, matches, cronómetro, resultados y playoffs', head, 'Solo Head Referee')}
      ${tile('#/ref/red', 'red', 'Referee Rojo', 'Anota la alianza roja por robot', head || r === 'red', 'Solo Referee Rojo')}
      ${tile('#/ref/blue', 'blue', 'Referee Azul', 'Anota la alianza azul por robot', head || r === 'blue', 'Solo Referee Azul')}
-     ${tile('#/mc', '', 'MC · Guión', 'Guión de apertura, presentación de robots, rifa y premiación', true)}
+     ${tile('#/mc', '', 'MC · Guión', 'Guión de apertura, presentación de robots, rifa y premiación', head || r === 'mc', 'Solo MC')}
      ${tile('#/op', '', 'Operador de stream', 'Escenas, temporizadores y anuncios', head || r === 'operator', 'Solo Operador')}
    </div>
    <div class="sponsors"><span class="mut disp" style="letter-spacing:.2em">PRESENTADO POR</span>
@@ -1785,11 +1786,11 @@ function tabAccesos() {
   const own = isOwner(S.user);
   return `<h2>Personas con acceso</h2><p class="mut">Solo los correos de esta lista pueden entrar a las vistas de referee, operador y head. El stream y los rankings son públicos.${own ? '' : ' <b style="color:var(--or)">Solo el dueño puede dar de alta, cambiar roles o quitar accesos.</b>'}</p>
   ${own ? `<div class="card" style="margin:10px 0"><div class="grid4"><label class="field">Correo de Google<input id="u_email" type="email" placeholder="nombre@gmail.com"></label><label class="field">Nombre<input id="u_name" placeholder="Nombre"></label>
-   <label class="field">Rol<select id="u_role"><option value="red">Referee Rojo</option><option value="blue">Referee Azul</option><option value="operator">Operador de stream</option><option value="head">Head Referee</option></select></label></div>
+   <label class="field">Rol<select id="u_role"><option value="red">Referee Rojo</option><option value="blue">Referee Azul</option><option value="operator">Operador de stream</option><option value="mc">MC (maestro de ceremonias)</option><option value="head">Head Referee</option></select></label></div>
    <button class="btn primary" style="margin-top:10px" data-act="uAdd">Dar acceso</button></div>` : ''}
   <div class="card tw" style="margin-top:10px"><table><tr><th>Correo</th><th>Nombre</th><th>Rol</th><th></th></tr>
    <tr><td>${esc(OWNER_EMAIL)}</td><td>Dueño</td><td><span class="chip or">Head Referee</span></td><td></td></tr>
-   ${S.users.filter(u => u.id !== OWNER_EMAIL.toLowerCase()).map(u => `<tr><td>${esc(u.email || u.id)}</td><td>${esc(u.name || '')}</td><td>${own ? `<select data-chg="uRole" data-id="${esc(u.id)}">${['red', 'blue', 'operator', 'head'].map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${esc(ROLE_NAME[r])}</option>`).join('')}</select>` : `<span class="chip mut">${esc(ROLE_NAME[u.role] || u.role || '')}</span>`}</td><td>${own ? `<button class="btn ghost sm" data-act="uDel" data-id="${esc(u.id)}">Quitar</button>` : ''}</td></tr>`).join('')}</table></div>`;
+   ${S.users.filter(u => u.id !== OWNER_EMAIL.toLowerCase()).map(u => `<tr><td>${esc(u.email || u.id)}</td><td>${esc(u.name || '')}</td><td>${own ? `<select data-chg="uRole" data-id="${esc(u.id)}">${['red', 'blue', 'operator', 'mc', 'head'].map(r => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${esc(ROLE_NAME[r])}</option>`).join('')}</select>` : `<span class="chip mut">${esc(ROLE_NAME[u.role] || u.role || '')}</span>`}</td><td>${own ? `<button class="btn ghost sm" data-act="uDel" data-id="${esc(u.id)}">Quitar</button>` : ''}</td></tr>`).join('')}</table></div>`;
 }
 ACTS.uAdd = async () => {
   if (!isOwner(S.user)) return toast('Solo el dueño puede dar accesos', true);
@@ -2708,7 +2709,7 @@ const MC_TABS = [['open', 'Apertura'], ['match', 'Matches'], ['raffle', 'Rifa'],
 const MC = { tab: 'open', i: { open: 0, raffle: 0, close: 0 }, mid: null, auto: true, fs: 1, last: '', pend: null };
 try { const j = JSON.parse(localStorage.getItem('mc.v1') || 'null'); if (j) { if (MC_TABS.some(t => t[0] === j.tab) || j.tab === 'datos') MC.tab = j.tab; Object.assign(MC.i, j.i || {}); MC.fs = j.fs || 1; MC.auto = j.auto !== false; } } catch (e) { }
 const mcSave = () => { try { localStorage.setItem('mc.v1', JSON.stringify({ tab: MC.tab, i: MC.i, fs: MC.fs, auto: MC.auto })); } catch (e) { } };
-const mcCan = () => S.role === 'head' || S.role === 'operator';
+const mcCan = () => S.role === 'head';
 function robotInfo(tid) {
   const t = team(tid); const d = MC_ROBOTS[String(t.number || '')] || {};
   return { robot: (t.robot || d.robot || '').trim(), phrase: (t.phrase || d.phrase || '').trim() };
