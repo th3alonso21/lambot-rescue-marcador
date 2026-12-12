@@ -802,7 +802,7 @@ if (false && typeof module !== 'undefined') module.exports = { MATCH_MS, AUTO_MS
   playoffPlan, playoffChampion, simRobot, rankings, oprAll, teamStats, genSchedule, schedStats, scheduleOptions, nextChooser, buildSeries, seriesState, groupStandings, fmtClock, estTime, remainingMs, solve };
 
 // ===== NÚCLEO: Firebase, estado, utilidades, reloj sincronizado, sonido, router =====
-const APP_VERSION = 33;
+const APP_VERSION = 34;
 async function refreshApp(){
   try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister()); }
        if(window.caches){ (await caches.keys()).forEach(k=>caches.delete(k)); } }catch(e){}
@@ -2694,16 +2694,25 @@ const MC_CLOSE = [
     'Ha llegado el momento de reconocer el esfuerzo, la creatividad y las habilidades que demostraron nuestros equipos.',
     'Cada reconocimiento representa algo importante: no solamente los resultados obtenidos, sino también los valores y capacidades que hacen especial a nuestra comunidad FIRST.',
     'Durante esta ceremonia reconoceremos tanto el desempeño técnico como el espíritu de equipo, la creatividad y el impacto que cada participante puede generar.'] },
-  { id: 'c3', who: 'Arturo', award: 'spirit', title: 'Team Spirit Award', paras: [
-    'El Team Spirit Award se otorga al equipo que muestre un espíritu de apoyo, respeto, Coopertition, Gracious Professionalism y por supuesto diversión durante la competencia. Incluye la actitud de sus participantes, así como la imagen del equipo y su comunidad.'] },
-  { id: 'c4', who: 'Arturo', award: 'design', title: 'Design Award', paras: [
-    'El Design Award se otorga al equipo que muestre un mejor equilibrio entre los elementos de estética y diseño de su robot. Dentro de este, se espera ver diseños elegantes y con un perfil ingenieril alto, que demuestran una habilidad de diseño superior.'] },
-  { id: 'c5', who: 'Arturo', award: 'auto', title: 'Autonomous Award', paras: [
-    'Se otorga al equipo que muestre un manejo ejemplar de los componentes eléctricos, así como la programación para lograr una correcta interacción entre el robot y su entorno. Se considera la elegancia del funcionamiento del robot, así como la facilidad de manejo e interacciones durante el match que dependen de la programación y su interacción con piezas mecánicas.'] },
-  { id: 'c6', who: 'Arturo', award: 'reveal', title: 'Robot Reveal Award', judgeLead: 'Esto es lo que los jueces tienen que decir del ganador:', paras: [
-    'A continuación tenemos el premio del “Robot Reveal”, se le otorga al equipo que use de la mejor manera los recursos a su alcance, junto a su robot, para crear un video dinámico donde se presente el robot, las funciones del mismo, y el trabajo en equipo, junto a canciones representativas del equipo, o de su agrado.'] },
-  { id: 'c7', who: 'Arturo', award: 'eng', title: 'Excellence in Engineering Award', paras: [
-    'El Excellence in Engineering Award se otorga al equipo que muestre la excelencia en el manejo de diseño, ensamblaje y funcionamiento de sus mecanismos, desde la preparación del equipo hasta su participación en los matches.'] },
+  { id: 'c3', who: 'Arturo', award: 'spirit', title: "Team Spirit Award", noNote: true, closing: "Por representar con tanta autenticidad los valores de FIRST y demostrar que un equipo unido es mucho más fuerte, el Team Spirit Award es para...", paras: [
+    "Detrás de cada gran equipo hay personas que comparten una misma pasión y trabajan todos los días para alcanzar un objetivo en común.",
+    "En este equipo destacamos su dedicación, compromiso y, sobre todo, la unidad que demostraron. Pudimos ver un verdadero espíritu de equipo reflejado en todas sus áreas, desde la manera en que colaboran hasta cómo cada integrante aporta y se involucra. Nos demostraron que no se trata solamente de trabajar juntos, sino de sentirse parte de algo más grande."] },
+  { id: 'c4', who: 'Arturo', award: 'design', title: "Robot Design Award", noNote: true, closing: "Por su diseño funcional, ordenado y bien estructurado, el Robot Design Award es para...", paras: [
+    "Un buen robot empieza mucho antes de armarse: empieza en el CAD.",
+    "Los jueces revisaron el diseño de cada equipo con base en cuatro criterios: funcionalidad, estructura del CAD, orden y estética.",
+    "Este reconocimiento es para el equipo que armó su CAD como se trabaja en temporada: cada sistema en su propio subensamble, con un árbol de diseño claro y fácil de entender. Destacamos además un mecanismo que se ve factible y fabricable, con un elevador con guías y limit switch muy bien pensado.",
+    "Nos demostraron que un diseño bien organizado es la base de un robot que funciona."] },
+  { id: 'c5', who: 'Arturo', award: 'auto', title: "Autonomous Award", noNote: true, closing: "Por su excelente trabajo en eléctrica y programación, el Autonomous Award es para...", paras: [
+    "Detrás de cada match hay líneas de código y conexiones eléctricas que hacen que el robot responda como se espera.",
+    "Este reconocimiento es para el equipo que mostró un manejo ejemplar de los componentes eléctricos y de la programación, logrando una correcta interacción entre el robot y su entorno. Destacamos el uso de un path planner, que hizo la diferencia: permitió que el robot siguiera sus trayectorias con precisión y consistencia, y se notó en la facilidad con la que se desenvolvió en los matches.",
+    "Nos demostraron que un robot confiable se construye entendiendo cada paso lógico que lo hace moverse."] },
+  { id: 'c6', who: 'Arturo', award: 'reveal', title: "Robot Reveal Award", noNote: true, closing: "Por su creatividad, originalidad y excelente ejecución visual, el Robot Reveal Award es para...", paras: [
+    "Un buen Robot Reveal no solamente presenta un robot, sino que logra captar la atención y despertar la emoción de quienes lo están viendo.",
+    "En esta presentación destacamos la calidad de la edición, la creatividad y el aprovechamiento de diferentes referencias para construir una propuesta visual atractiva. Nos encantó cómo integraron cada elemento gráfico y audiovisual, logrando una identidad de marca clara, consistente y con mucha personalidad."] },
+  { id: 'c7', who: 'Arturo', award: 'eng', title: "Excellence in Engineering Award", noNote: true, closing: "Por su elegancia en el diseño y su funcionamiento ventajoso en cancha, el Excellence in Engineering Award es para...", paras: [
+    "La ingeniería se nota en los detalles: en cómo se diseña, cómo se ensambla y cómo responde cada mecanismo cuando empieza el match.",
+    "Este reconocimiento es para el equipo que mostró excelencia en el diseño, el ensamblaje y el funcionamiento de sus mecanismos, desde su preparación hasta su participación en la cancha. Destacamos el uso de la ingeniería para resolver problemas y un proceso de diseño bien llevado desde la idea hasta el robot.",
+    "Nos demostraron que un mecanismo elegante es el que resuelve el reto de la manera más inteligente."] },
   { id: 'c8', who: 'Arturo', win: 'pick', title: 'Winner · 1st Pick', paras: [
     'Ahora pasamos a los reconocimientos de competencia.',
     'El siguiente reconocimiento es para el equipo ganador de la competencia como 1° pick de la alianza ganadora, destacando su desempeño y participación durante la competencia.'] },
@@ -2722,10 +2731,9 @@ const MC_CLOSE = [
   { id: 'c13', who: 'Néstor', amb: 1, title: 'Embajador 2', paras: [
     'Uniéndose a Poncho y completando esta segunda generación, esta persona creativa y llena de ideas entró a LamBot con una mente abierta y lista para vivir nuevas experiencias, guiada por la libertad de un caballo, busca alentar a los demás a seguir su ejemplo y dejarse sorprender.',
     'Sin más preámbulos, la primer embajadora LamBot es:'], after: '¡Muchas felicidades a ambos y muchas gracias por representar estos valores! (Néstor devuelve el micrófono a Arturo.)' },
-  { id: 'c14', who: 'Arturo', award: 'impact', title: '3.11 Impact Award', paras: [
-    'Continuamos con uno de los reconocimientos más importantes de nuestra ceremonia: el Impact Award.',
-    'Este reconocimiento celebra a quienes demuestran que la robótica va mucho más allá de construir robots, destacando el compromiso, la colaboración y el impacto positivo que podemos generar en nuestra comunidad.',
-    'Porque el verdadero impacto de la tecnología está en cómo utilizamos nuestros conocimientos para mejorar nuestro entorno.'] },
+  { id: 'c14', who: 'Arturo', award: 'impact', title: "Impact Award", noNote: true, closing: "Por demostrar que el verdadero impacto se construye en equipo, el Impact Award es para...", paras: [
+    "Este reconocimiento es para un equipo que logró transmitir su esencia de principio a fin.",
+    "Nos encantó la temática que eligieron y la manera en que lograron integrarla en toda su presentación. Destacamos especialmente la fluidez, la coordinación y la armonía con la que cada integrante participó. Fue una presentación en la que todos encontraron su lugar, demostrando que cuando un equipo trabaja unido y comparte una misma visión, el resultado va mucho más allá de lo que sucede en la cancha."] },
   { id: 'c15', who: 'Arturo', title: '3.12 Mensaje final', paras: [
     'Antes de terminar, queremos recordarles que Winter Fest es mucho más que una competencia. Es una oportunidad para descubrir de lo que son capaces cuando trabajan juntos, se atreven a experimentar y no tienen miedo de equivocarse.',
     'Esperamos que esta experiencia sea solamente el comienzo de muchas otras. Que sigan construyendo, programando, diseñando y buscando nuevas formas de resolver problemas.',
@@ -2776,9 +2784,9 @@ function mcCard(c) {
   if (c.after) html += `<p>${esc(c.after)}</p>`;
   if (c.award) {
     const tid = (ctlS().awardWin || {})[c.award]; const note = (ctlS().mcNotes || {})[c.award] || '';
-    html += `<p class="mc-lead">Y el reconocimiento es para...</p>${mcWinnerBox(tid)}`;
+    html += c.closing ? `<p class="mc-lead">${esc(c.closing)}</p>${mcWinnerBox(tid)}` : `<p class="mc-lead">Y el reconocimiento es para...</p>${mcWinnerBox(tid)}`;
     if (c.judgeLead) html += `<p>${esc(c.judgeLead)}</p>`;
-    html += mcCan() ? `<label class="field" style="font-size:.6em">Lo que dicen los jueces (rúbrica)<textarea rows="3" data-chg="mcNote" data-k="${c.award}" placeholder="Escribe aquí lo que dicen los jueces del ganador">${esc(note)}</textarea></label>`
+    if (c.noNote) {} else html += mcCan() ? `<label class="field" style="font-size:.6em">Lo que dicen los jueces (rúbrica)<textarea rows="3" data-chg="mcNote" data-k="${c.award}" placeholder="Escribe aquí lo que dicen los jueces del ganador">${esc(note)}</textarea></label>`
       : (note ? `<p class="mc-judge">${esc(note)}</p>` : '');
   }
   if (c.rnote) { const note = (ctlS().mcNotes || {})[c.id] || ''; html += mcCan() ? `<label class="field" style="font-size:.6em">Boleto ganador / nombre (para registro)<textarea rows="2" data-chg="mcNote" data-k="${c.id}" placeholder="Número de boleto y nombre de quien ganó">${esc(note)}</textarea></label>` : (note ? `<p class="mc-judge">${esc(note)}</p>` : ''); }
