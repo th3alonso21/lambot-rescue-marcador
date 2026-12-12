@@ -325,7 +325,7 @@ body.stream #toast,body.stream #modal{display:none!important}
 body.stream.overlay .stage .ob{bottom:34px}
 
 .mc{font-size:calc(19px*var(--mcfs,1));line-height:1.45}
-.mc-tabs{display:flex;gap:8px;flex-wrap:wrap}.mc-tabs .btn{flex:1;min-width:0;padding:11px 6px;font-size:15px}.mc-tabs .btn.on{background:var(--or);color:#2a1a00}
+.mc-tabs{display:flex;gap:8px;flex-wrap:wrap}.mc-tabs .btn{flex:1;min-width:0;padding:11px 4px;font-size:14px}.mc-tabs .btn.on{background:var(--or);color:#2a1a00}
 .mc-card{background:linear-gradient(170deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:18px 20px}
 .mc-card p,.mc p{margin:.6em 0}.mc-t{font-family:var(--f-disp);font-size:1.7em;letter-spacing:.04em;margin:.1em 0 .3em;color:var(--or2)}
 .mc-who{font-size:.7em;color:var(--mut);letter-spacing:.06em}.mc-prog{font-size:.7em;color:var(--mut);margin:6px 0}
@@ -340,6 +340,7 @@ body.stream.overlay .stage .ob{bottom:34px}
 .mc-tm{padding:10px 0;border-top:1px solid var(--line)}.mc-tm:first-of-type{border-top:0}.mc-tn{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.mc-tn b{font-family:var(--f-disp);font-size:1.5em}
 .mc-rb2{font-size:.9em}.mc-ph{font-style:italic;color:var(--or2)}.mc-say{margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.25);font-size:.85em}
 .mc-next{margin-top:12px;font-size:.85em}
+.mc-rank{padding-left:1.4em;margin:.4em 0}.mc-rank li{margin:.35em 0}.mc-opts{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .btn.sm.on{background:var(--or);color:#2a1a00;border-color:var(--or)}
 .ob.top,body.stream.overlay .stage .ob.top{bottom:auto;top:20px}
 .ob.top .ob-c0::before{display:none}.ob.top .ob-c0 img{height:54px;bottom:5px}
@@ -801,7 +802,7 @@ if (false && typeof module !== 'undefined') module.exports = { MATCH_MS, AUTO_MS
   playoffPlan, playoffChampion, simRobot, rankings, oprAll, teamStats, genSchedule, schedStats, scheduleOptions, nextChooser, buildSeries, seriesState, groupStandings, fmtClock, estTime, remainingMs, solve };
 
 // ===== NÚCLEO: Firebase, estado, utilidades, reloj sincronizado, sonido, router =====
-const APP_VERSION = 30;
+const APP_VERSION = 31;
 async function refreshApp(){
   try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister()); }
        if(window.caches){ (await caches.keys()).forEach(k=>caches.delete(k)); } }catch(e){}
@@ -2630,6 +2631,31 @@ const MC_OPEN = [
     '¡Bienvenidos al Winter Fest 2026 de LAMBOT RESCUE!',
     '¡Que comience el experimento!'] },
 ];
+const MC_ALIANZAS = [
+  { id: 'a1', who: 'Arturo', draft: true, title: 'Qué es la selección de alianzas', paras: [
+    'Terminamos los qualification matches y llegó uno de los momentos más importantes del torneo: la selección de alianzas.',
+    'Hasta ahora cada equipo jugó con el compañero que le tocó. Pero en los playoffs ya no es así: cada equipo va a elegir con quién quiere jugar.',
+    'Formamos 4 alianzas de 2 equipos. En cada alianza hay un capitán, que es quien invita, y un equipo elegido, que es quien acepta.',
+    'Pasemos a la selección de alianzas.'] },
+  { id: 'a2', who: 'Arturo', draft: true, title: 'Reglas de la selección', paras: [
+    'El orden sale del ranking final de los qualification matches. Una vez publicado, el resultado es inapelable.',
+    'El equipo en primer lugar es el primero en elegir. Una regla importante: el Rank 1 no puede elegir al equipo que quedó en Rank 2.',
+    'Después le toca elegir al mejor rankeado de los equipos que todavía no están en una alianza. Ese equipo puede elegir a cualquiera que siga disponible, incluso al que está justo debajo de él en el ranking.',
+    'Cada equipo manda a un representante a la cancha para hablar con los demás y con los encargados de cancha. Todo se hace con respeto, siguiendo Coopertition y Gracious Professionalism.'] },
+  { id: 'a3', who: 'Arturo', draft: true, title: 'Cómo funcionan los playoffs', paras: [
+    'Ya con las alianzas formadas, así funcionan los playoffs.',
+    'Primero hay una ronda donde cada alianza juega un match contra cada una de las demás. Son 6 matches en total y cada alianza juega 3.',
+    'Al terminar esa ronda, la alianza con más victorias queda en primer lugar. Si hay empate, se desempata por puntos.',
+    'Las dos mejores alianzas pasan a la final, que se juega a 2 de 3: gana la alianza que consiga dos victorias.',
+    'Cada alianza tiene derecho a dos timeouts de 5 minutos en todos los playoffs. Se piden antes de que se cierren las puertas de la cancha.',
+    'Y recuerden: un solo human player por alianza.'] },
+  { id: 'a4', who: 'Arturo', dyn: 'rank', title: 'Ranking final', paras: [] },
+  { id: 'a5', who: 'Arturo', dyn: 'turn', title: 'Turno de cada alianza', paras: [] },
+  { id: 'a6', who: 'Arturo', draft: true, title: 'Cierre de la selección', paras: [
+    'Quedaron conformadas las cuatro alianzas.',
+    'Nos vemos después de la hora de comida para comenzar los playoffs.',
+    '¡Buen provecho y mucha suerte a todos!'] },
+];
 const MC_RAFFLE = [
   { id: 'r1', who: 'Arturo', draft: true, title: 'Rifa 1 · Presentación (antes de la Final 1)', paras: [
     'Antes de pasar a las finales, queremos hablarles de algo que también ayuda a que eventos como este sigan creciendo: la Rifa LamBot 2026.',
@@ -2705,8 +2731,8 @@ const MC_CLOSE = [
     '¡Muchas gracias y que nunca dejen de experimentar!'] },
 ];
 const MC_AMB_FALLBACK = ['Guillermo Alfonso de Anda Navarrete', 'Ana Sofía de la Rosa Corona'];
-const MC_TABS = [['open', 'Apertura'], ['match', 'Matches'], ['raffle', 'Rifa'], ['close', 'Clausura']];
-const MC = { tab: 'open', i: { open: 0, raffle: 0, close: 0 }, mid: null, auto: true, fs: 1, last: '', pend: null };
+const MC_TABS = [['open', 'Apertura'], ['match', 'Matches'], ['alianzas', 'Alianzas'], ['raffle', 'Rifa'], ['close', 'Clausura']];
+const MC = { tab: 'open', i: { open: 0, alianzas: 0, raffle: 0, close: 0 }, mid: null, auto: true, fs: 1, last: '', pend: null };
 try { const j = JSON.parse(localStorage.getItem('mc.v1') || 'null'); if (j) { if (MC_TABS.some(t => t[0] === j.tab) || j.tab === 'datos') MC.tab = j.tab; Object.assign(MC.i, j.i || {}); MC.fs = j.fs || 1; MC.auto = j.auto !== false; } } catch (e) { }
 const mcSave = () => { try { localStorage.setItem('mc.v1', JSON.stringify({ tab: MC.tab, i: MC.i, fs: MC.fs, auto: MC.auto })); } catch (e) { } };
 const mcCan = () => S.role === 'head';
@@ -2715,17 +2741,32 @@ function robotInfo(tid) {
   return { robot: (t.robot || d.robot || '').trim(), phrase: (t.phrase || d.phrase || '').trim() };
 }
 const mcAllMatches = () => ['practice', 'qual', 'playoff'].flatMap(t => matchesOf(t));
-function mcDeck(tab) { return tab === 'open' ? MC_OPEN : tab === 'raffle' ? MC_RAFFLE : MC_CLOSE; }
+function mcDeck(tab) { return tab === 'open' ? MC_OPEN : tab === 'alianzas' ? MC_ALIANZAS : tab === 'raffle' ? MC_RAFFLE : MC_CLOSE; }
 function mcWinnerBox(tid) {
   if (!tid) return '<div class="mc-win empty">Todavía no hay ganador capturado en el panel del operador (Premios).</div>';
   const ti = teamInfo(tid) || {}; const ri = robotInfo(tid);
   return `<div class="mc-win"><span class="mc-n">${esc(ti.number || '')}</span><b>${esc(ti.name || '')}</b>${ri.robot ? `<span class="mc-rb">robot ${esc(ri.robot)}</span>` : ''}</div>`;
+}
+function mcDyn(c) {
+  const rk = rankings(S.teams, S.matches); const P = S.playoffs || {}; const al = P.alliances || [];
+  const nm = id => { const t = team(id); return `${esc(t.name || '?')}${(t.number || '').toString().trim() ? ', equipo ' + esc(t.number) : ''}`; };
+  if (c.dyn === 'rank') {
+    return `<p>Este es el ranking final de los qualification matches.</p><ol class="mc-rank">${rk.map(r => `<li><b>${esc(team(r.id).name || '?')}</b> <span class="mut">${esc((team(r.id).number || '').toString())} · ${r.rp} RP · ${r.pts} pts</span></li>`).join('')}</ol><p class="mut" style="font-size:.6em">Orden por Ranking Points, luego puntos totales y puntos de autónomo.</p>`;
+  }
+  const ch = nextChooser(rk, al); let h = '';
+  if (al.length) { const last = al[al.length - 1]; h += `<p class="mc-lead">${esc(last.id)} conformada: ${nm(last.teams[0])} y ${nm(last.teams[1])}. ¡Un fuerte aplauso!</p>`; }
+  if (ch) {
+    const rankOf = id => (rk.find(r => r.id === id) || {}).rank;
+    h += `<p>Alianza ${al.length + 1}. El turno es del equipo <b>${nm(ch.chooser)}</b>, que va en el lugar ${rankOf(ch.chooser)} del ranking. Adelante, ¿a qué equipo invitan?</p><div class="mut" style="font-size:.6em">Equipos disponibles para invitar:</div><div class="mc-opts">${ch.options.map(id => `<span class="chip">${rankOf(id)} · ${esc(team(id).name || '?')}</span>`).join('')}</div>${rankOf(ch.chooser) === 1 ? '<p class="mut" style="font-size:.6em">El Rank 2 no está disponible para el Rank 1.</p>' : ''}`;
+  } else h += al.length ? '<p>Ya no quedan turnos: las alianzas están conformadas.</p>' : '<p class="mut">Todavía no hay alianzas registradas. Se llenan desde la pestaña Playoffs del Head Referee.</p>';
+  return h;
 }
 function mcCard(c) {
   const ch = playoffChampion(S.playoffs, S.matches); const P = S.playoffs || {};
   const people = peopleList();
   let html = `<div class="mc-who">${c.who ? 'Habla: <b>' + esc(c.who) + '</b>' : ''}${c.draft ? ' <span class="chip or">Borrador, ajústalo</span>' : ''}</div><h2 class="mc-t">${esc(c.title)}</h2>`;
   html += c.paras.map(p => `<p>${esc(p)}</p>`).join('');
+  if (c.dyn) html += mcDyn(c);
   if (c.amb != null) { const pn = (people[c.amb] || {}).name; html += `<p class="mc-name">${esc(pn || MC_AMB_FALLBACK[c.amb])}</p><div class="mut" style="font-size:.6em">${pn ? 'Nombre tomado de Embajadores en la interfaz del stream.' : 'Nombre del guión (aún no hay embajadores en la interfaz del stream).'}</div>`; }
   if (c.after) html += `<p>${esc(c.after)}</p>`;
   if (c.award) {
