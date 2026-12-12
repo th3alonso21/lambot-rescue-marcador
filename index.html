@@ -715,7 +715,7 @@ function nextChooser(rank, alliances) {
   const used = new Set(alliances.flatMap(a => a.teams));
   const left = rank.filter(r => !used.has(r.id)); if (left.length < 2) return null;
   const chooser = left[0]; let opts = left.slice(1);
-  if (chooser.rank === 1) opts = opts.filter(r => r.rank !== 2);
+  if (chooser.rank === 1) opts = opts.filter(r => r.rank !== 2 && r.rank !== 3);
   return { chooser: chooser.id, options: opts.map(o => o.id) };
 }
 function buildSeries(alliances) {
@@ -802,7 +802,7 @@ if (false && typeof module !== 'undefined') module.exports = { MATCH_MS, AUTO_MS
   playoffPlan, playoffChampion, simRobot, rankings, oprAll, teamStats, genSchedule, schedStats, scheduleOptions, nextChooser, buildSeries, seriesState, groupStandings, fmtClock, estTime, remainingMs, solve };
 
 // ===== NÚCLEO: Firebase, estado, utilidades, reloj sincronizado, sonido, router =====
-const APP_VERSION = 31;
+const APP_VERSION = 32;
 async function refreshApp(){
   try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister()); }
        if(window.caches){ (await caches.keys()).forEach(k=>caches.delete(k)); } }catch(e){}
@@ -926,10 +926,14 @@ function allianceTeamsFor(m, c) { return (m && m[c]) || []; }
 // liveResult: lo que se ve en vivo (stream, referees). La tarjeta roja NO se aplica hasta publicar.
 // Amarillas acumuladas por equipo en matches anteriores de la MISMA fase. Quals y playoffs se cuentan por separado
 // (al pasar a playoffs se reinician); la práctica no acumula.
+const PERM_YELLOW_DEFAULT = ['2548', '2378'];
+const isPermY = t => !!t && (t.permYellow != null ? !!t.permYellow : PERM_YELLOW_DEFAULT.includes(String(t.number || '').trim()));
+const pyAttr = id => isPermY(team(id)) ? ' class="py" style="color:#ffd23f"' : '';
 function prevYellows(m) {
   const o = {}; if (!m || m.type === 'practice') return o;
   S.matches.forEach(x => { if (x.id === m.id || x.type !== m.type || !isPub(x) || (x.num || 0) >= (m.num || 0)) return;
     ['red', 'blue'].forEach(c => { const rb = (x.result[c] && x.result[c].robots) || {}; Object.keys(rb).forEach(t => { o[t] = (o[t] || 0) + (rb[t].yellow || 0); }); }); });
+  if (m.type === 'playoff') S.teams.forEach(t => { if (isPermY(t)) o[t.id] = Math.max(o[t.id] || 0, 1); });
   return o;
 }
 function liveResult(m) { return m ? matchResult(m, scoreDoc(m.id, 'red'), scoreDoc(m.id, 'blue'), { hideRed: m.status !== 'published', prev: prevYellows(m) }) : null; }
@@ -1279,7 +1283,7 @@ function refScore(m, color, doc, emb) {
   const fouls = t => {
     const rob = robOf(t);
     const cell = (f, lbl, hint) => `<div class="fc"><button class="btn ${f === 'red' ? 'danger' : ''}" data-act="cnt" data-tid="${esc(t)}" data-f="${f}" data-d="1" ${ro ? 'disabled' : ''}><b>${rob[f] || 0}</b>${lbl}<small class="mut">${hint}</small></button><button class="mn" title="Quitar uno" data-act="cnt" data-tid="${esc(t)}" data-f="${f}" data-d="-1" ${ro || !(rob[f] > 0) ? 'disabled' : ''}>−</button></div>`;
-    return `<div class="foul"><div class="row sb"><b class="disp" style="font-size:18px">Faltas · robot ${esc(tnum(t))}</b>${(me.robots[t] && me.robots[t].prevYellow > 0) ? `<span class="chip ${me.robots[t].autoRed ? 'red' : 'or'}" style="font-size:12px">${me.robots[t].autoRed ? '2.ª amarilla = RED CARD' : 'Ya tiene 1 amarilla: la 2.ª es RED'}</span>` : (me.robots[t] && me.robots[t].autoRed ? '<span class="chip red" style="font-size:12px">2 amarillas = RED CARD</span>' : '')}</div><div class="bs" style="margin-top:6px">${cell('fouls', 'Foul', '+4 rival')}${cell('techs', 'Tech Foul', '+8 rival')}${cell('yellow', 'Yellow', 'aviso')}${cell('red', 'Red Card', 'anula alianza')}</div></div>`;
+    return `<div class="foul"><div class="row sb"><b class="disp" style="font-size:18px">Faltas · robot ${esc(tnum(t))}</b>${(isPermY(team(t)) && m.type === 'playoff' && !(me.robots[t] && me.robots[t].autoRed)) ? '<span class="chip red" style="font-size:12px">YELLOW PERMANENTE: cualquier amarilla = RED CARD</span>' : (me.robots[t] && me.robots[t].prevYellow > 0) ? `<span class="chip ${me.robots[t].autoRed ? 'red' : 'or'}" style="font-size:12px">${me.robots[t].autoRed ? '2.ª amarilla = RED CARD' : 'Ya tiene 1 amarilla: la 2.ª es RED'}</span>` : (me.robots[t] && me.robots[t].autoRed ? '<span class="chip red" style="font-size:12px">2 amarillas = RED CARD</span>' : '')}</div><div class="bs" style="margin-top:6px">${cell('fouls', 'Foul', '+4 rival')}${cell('techs', 'Tech Foul', '+8 rival')}${cell('yellow', 'Yellow', 'aviso')}${cell('red', 'Red Card', 'anula alianza')}</div></div>`;
   };
   const panel = t => `<div class="rpanel ${color}"><div class="row sb"><b class="disp rn">${esc(tnum(t))}</b><span class="mut" style="font-size:13px">${esc(tname(t))} · ${me.robots[t] ? me.robots[t].total : 0} pts</span></div>${togs(t)}${minus(t)}${fouls(t)}</div>`;
   const side = dual ? tm.map(panel).join('')
@@ -1664,6 +1668,7 @@ function tabEquipos() {
     <label class="btn ghost sm" style="cursor:pointer">${logoOf(t.id) ? 'Cambiar logo' : 'Subir logo'}<input type="file" accept="image/*" style="display:none" data-chg="tmLogo" data-id="${esc(t.id)}"></label>${logoOf(t.id) ? `<button class="btn ghost sm" data-act="tmLogoDel" data-id="${esc(t.id)}">Quitar logo</button>` : ''}</div>
    <div class="row" style="margin-top:10px"><label class="row" style="gap:6px"><input type="checkbox" ${t.gp ? 'checked' : ''} data-chg="tSave" data-id="${esc(t.id)}" data-f="gp"> Game pieces</label>
    <label class="row" style="gap:6px"><input type="checkbox" ${t.sponsor ? 'checked' : ''} data-chg="tSave" data-id="${esc(t.id)}" data-f="sponsor"> Patrocinio</label>
+   <label class="row" style="gap:6px"><input type="checkbox" ${isPermY(t) ? 'checked' : ''} data-chg="tSave" data-id="${esc(t.id)}" data-f="permYellow"> Yellow permanente</label>
    <button class="btn ghost sm" style="margin-left:auto" data-act="tDel" data-id="${esc(t.id)}">Quitar</button></div></div>`).join('')}</div>`;
 }
 ACTS.tSave = async el => { const f = el.dataset.f; const v = el.type === 'checkbox' ? el.checked : el.value.trim(); try { await setDoc(D('teams/' + el.dataset.id), { [f]: v }, { merge: true }); toast('Guardado'); } catch (e) { fail(e); } };
@@ -1712,12 +1717,12 @@ function tabPlayoffs() {
     }).join('');
     const pool = rk.map(r => {
       const u = used.get(r.id); const isCh = ch && ch.chooser === r.id; const av = opts.has(r.id);
-      const why = u ? `En ${u.a}` : isCh ? 'Le toca elegir' : av ? 'Disponible' : (ch && ch.chooser && rk.find(z => z.id === ch.chooser).rank === 1 && r.rank === 2 ? 'Rank 2 no elegible' : 'No disponible');
+      const why = u ? `En ${u.a}` : isCh ? 'Le toca elegir' : av ? 'Disponible' : (ch && ch.chooser && rk.find(z => z.id === ch.chooser).rank === 1 && (r.rank === 2 || r.rank === 3) ? 'Rank ' + r.rank + ' no elegible' : 'No disponible');
       return `<button class="pt ${u ? 'used' : isCh ? 'chooser' : av ? 'avail' : 'blocked'}" ${av ? `data-act="poPick" data-t="${esc(r.id)}"` : 'disabled'}><span class="rn">${r.rank}</span><span class="tn2"><b>${esc(tnum(r.id))}</b><i>${esc(tname(r.id))}</i></span><span class="op">OPR ${r.opr.toFixed(1)}<br>${r.rp} RP</span><span class="why">${why}</span></button>`;
     }).join('');
     h += `<div class="card" style="margin-bottom:12px"><div class="row sb"><div><h3>Selección de alianzas</h3><p class="mut" style="margin:2px 0 0">${ch ? `Turno de <b style="color:var(--or)">${next}</b>: el capitán <b style="color:var(--txt)">${esc(tlabel(ch.chooser))}</b> elige un compañero. Toca un equipo verde.` : al.length ? 'Todas las alianzas están completas.' : 'No hay equipos suficientes.'}</p></div>
       <div class="row">${al.length ? '<button class="btn ghost" data-act="poUndo">↶ Deshacer última elección</button>' : ''}${!ch && al.length ? '<button class="btn primary lg" data-act="poStart">Iniciar playoffs: la app arma los matches</button>' : ''}</div></div>
-      <p class="mut" style="font-size:12px;margin-top:6px">El Rank 1 no puede elegir al Rank 2. El stream muestra las alianzas mientras eliges.</p></div>
+      <p class="mut" style="font-size:12px;margin-top:6px">El Rank 1 no puede elegir al Rank 2 ni al Rank 3. El stream muestra las alianzas mientras eliges.</p></div>
      <div class="draft"><div><h4 class="dh">Equipos por ranking</h4><div class="pool">${pool}</div></div><div><h4 class="dh">Alianzas</h4><div class="albs">${alSlots}</div></div></div>`;
     return h;
   }
@@ -2211,7 +2216,7 @@ const hideSc = m => !!m && m.type === 'playoff' && m.status !== 'published' && d
 const alTag = (m, col) => (m && m.type === 'playoff' && m[col + 'Alliance']) ? ' · A' + String(m[col + 'Alliance']).replace(/^A/, '') : '';
 function sideHTML(m, col, res) {
   const a = res[col];
-  return `<div class="side ${col}"><div class="l">ALIANZA ${col === 'red' ? 'ROJA' : 'AZUL'}${alTag(m, col)}</div><div class="tns">${m[col].map(t => `<span>${esc(tnum(t))}</span>`).join('')}</div>
+  return `<div class="side ${col}"><div class="l">ALIANZA ${col === 'red' ? 'ROJA' : 'AZUL'}${alTag(m, col)}</div><div class="tns">${m[col].map(t => `<span${pyAttr(t)}>${esc(tnum(t))}</span>`).join('')}</div>
    <div class="sc" data-sc="${col}">${hideSc(m) ? '–' : a.score}</div>
    <div class="lv">${[1, 2, 3].map(l => `<div class="lvb"><b data-lv="${col}${l}">${hideSc(m) ? '–' : a.lv[l]}</b><span>NIVEL ${l}</span></div>`).join('')}</div>
    <div class="bdg"><span class="b ${a.lineAll ? 'on' : ''}" data-bd="${col}line">LÍNEA</span><span class="b ${a.crit > 0 ? 'on' : ''}" data-bd="${col}crit">CRÍTICA</span><span class="b ${a.samples >= DOMINIO ? 'on' : ''}" data-bd="${col}dom">DOMINIO ${a.samples}/${DOMINIO}</span></div></div>`;
@@ -2222,7 +2227,7 @@ function sceneHTML(scene) {
   if (scene === 'wait') {
     const t = m ? qualTimes()[m.id] : '';
     return `<div class="scene">${logo}<div class="wait-info"><div class="k">PRÓXIMO MATCH</div>${m ? `<div class="m">${esc(m.label.toUpperCase())}</div>${t ? `<div class="t">Hora estimada ${esc(t)}</div>` : ''}
-     <div class="vsrow"><div class="alli red"><div class="l">ROJA${alTag(m, 'red')}</div><div class="tns">${m.red.map(x => `<span>${esc(tnum(x))}</span>`).join('')}</div></div><div class="alli blue"><div class="l">AZUL${alTag(m, 'blue')}</div><div class="tns">${m.blue.map(x => `<span>${esc(tnum(x))}</span>`).join('')}</div></div></div>` : '<div class="m">¡GRACIAS!</div>'}</div>
+     <div class="vsrow"><div class="alli red"><div class="l">ROJA${alTag(m, 'red')}</div><div class="tns">${m.red.map(x => `<span${pyAttr(x)}>${esc(tnum(x))}</span>`).join('')}</div></div><div class="alli blue"><div class="l">AZUL${alTag(m, 'blue')}</div><div class="tns">${m.blue.map(x => `<span${pyAttr(x)}>${esc(tnum(x))}</span>`).join('')}</div></div></div>` : '<div class="m">¡GRACIAS!</div>'}</div>
      <img class="runbot" src="${IMG.robot_run}" alt="">${footHTML()}</div>`;
   }
   if (scene === 'camera') {
@@ -2246,7 +2251,7 @@ function sceneHTML(scene) {
       const rows = [['AUTÓNOMO', a.auto, ''], ['TELEOP', a.tele, ''], ['ENDGAME', a.end, ''], ['PUNTOS POR FALTAS', a.foulPts, '+']].map(([k, v, pre], i) => `<div class="rs-r ${dead ? 'dead' : ''}" style="animation-delay:${1.1 + i * .3}s"><span>${k}</span><b>${pre}${v}</b></div>`).join('')
         + `<div class="rs-r tot" style="animation-delay:${2.4}s"><span>TOTAL</span><b>${a.score}</b></div>`;
       const chip = (k, on, v, i) => `<div class="${on ? 'on' : ''}" style="animation-delay:${2.7 + i * .15}s"><b>${v}</b>${k}</div>`;
-      return `<div class="rs ${col} ${w === col ? 'win' : ''}"><div class="l">ALIANZA ${col === 'red' ? 'ROJA' : 'AZUL'}${alTag(m, col)}</div><div class="tns">${m[col].map(t => `<span>${esc(tnum(t))}</span>`).join('')}</div>
+      return `<div class="rs ${col} ${w === col ? 'win' : ''}"><div class="l">ALIANZA ${col === 'red' ? 'ROJA' : 'AZUL'}${alTag(m, col)}</div><div class="tns">${m[col].map(t => `<span${pyAttr(t)}>${esc(tnum(t))}</span>`).join('')}</div>
         ${a.yellow > 0 ? `<div class="rs-y">YELLOW CARD ×${a.yellow}</div>` : ''}<div class="sc">${a.score}</div>
         ${dead ? '<div class="rs-red">TARJETA ROJA · PUNTOS ANULADOS</div>' : ''}<div class="rs-rows">${rows}</div>
         <div class="rs-bd">${chip('LÍNEA', rp.line, rp.line ? '✔' : '–', 0)}${chip('CRÍTICA', rp.crit, rp.crit ? '✔' : '–', 1)}${chip('DOMINIO', rp.dom, rp.dom ? '✔' : '–', 2)}${chip('RESULTADO', rp.res, '+' + (rp.res || 0), 3)}</div>
@@ -2342,7 +2347,7 @@ function ovlLabel(m) {
 }
 function ovlHTML() {
   const m = curMatch(); if (!m) return ''; const r = liveResult(m);
-  const side = col => `<div class="ob-s ${col}"><div class="ob-t">${alTag(m, col) ? `<em class="ob-a">A${esc(String(m[col + 'Alliance']).replace(/^A/, ''))}</em>` : ''}${m[col].map(t => `<span>${esc(tnum(t))}</span>`).join('')}</div><div class="ob-sc" data-sc="${col}">${hideSc(m) ? '–' : r[col].score}</div></div>`;
+  const side = col => `<div class="ob-s ${col}"><div class="ob-t">${alTag(m, col) ? `<em class="ob-a">A${esc(String(m[col + 'Alliance']).replace(/^A/, ''))}</em>` : ''}${m[col].map(t => `<span${pyAttr(t)}>${esc(tnum(t))}</span>`).join('')}</div><div class="ob-sc" data-sc="${col}">${hideSc(m) ? '–' : r[col].score}</div></div>`;
   return `<div class="ob${ctlS().ovPos === 'top' ? ' top' : ''}"><div class="ob-top"><div class="ob-l"><div class="ob-logo gearbox"><img src="${IMG.lambot}" alt=""></div><span class="ob-lbl">${esc(ovlLabel(m))}</span></div>
    <div class="ob-c0"><img src="${IMG.logo_reto}" alt=""></div><div class="ob-r"><b class="js-sph ph">ESPERA</b><div class="ob-logo vitbox"><img src="${IMG.vitronik_icon}" alt=""></div></div></div>
    <div class="ob-row">${side('red')}<div class="ob-c"><div class="js-sclk">2:30</div></div>${side('blue')}</div></div>`;
@@ -2639,7 +2644,7 @@ const MC_ALIANZAS = [
     'Pasemos a la selección de alianzas.'] },
   { id: 'a2', who: 'Arturo', draft: true, title: 'Reglas de la selección', paras: [
     'El orden sale del ranking final de los qualification matches. Una vez publicado, el resultado es inapelable.',
-    'El equipo en primer lugar es el primero en elegir. Una regla importante: el Rank 1 no puede elegir al equipo que quedó en Rank 2.',
+    'El equipo en primer lugar es el primero en elegir. Una regla importante: el Rank 1 no puede elegir a los equipos que quedaron en Rank 2 ni en Rank 3.',
     'Después le toca elegir al mejor rankeado de los equipos que todavía no están en una alianza. Ese equipo puede elegir a cualquiera que siga disponible, incluso al que está justo debajo de él en el ranking.',
     'Cada equipo manda a un representante a la cancha para hablar con los demás y con los encargados de cancha. Todo se hace con respeto, siguiendo Coopertition y Gracious Professionalism.'] },
   { id: 'a3', who: 'Arturo', draft: true, title: 'Cómo funcionan los playoffs', paras: [
@@ -2757,7 +2762,7 @@ function mcDyn(c) {
   if (al.length) { const last = al[al.length - 1]; h += `<p class="mc-lead">${esc(last.id)} conformada: ${nm(last.teams[0])} y ${nm(last.teams[1])}. ¡Un fuerte aplauso!</p>`; }
   if (ch) {
     const rankOf = id => (rk.find(r => r.id === id) || {}).rank;
-    h += `<p>Alianza ${al.length + 1}. El turno es del equipo <b>${nm(ch.chooser)}</b>, que va en el lugar ${rankOf(ch.chooser)} del ranking. Adelante, ¿a qué equipo invitan?</p><div class="mut" style="font-size:.6em">Equipos disponibles para invitar:</div><div class="mc-opts">${ch.options.map(id => `<span class="chip">${rankOf(id)} · ${esc(team(id).name || '?')}</span>`).join('')}</div>${rankOf(ch.chooser) === 1 ? '<p class="mut" style="font-size:.6em">El Rank 2 no está disponible para el Rank 1.</p>' : ''}`;
+    h += `<p>Alianza ${al.length + 1}. El turno es del equipo <b>${nm(ch.chooser)}</b>, que va en el lugar ${rankOf(ch.chooser)} del ranking. Adelante, ¿a qué equipo invitan?</p><div class="mut" style="font-size:.6em">Equipos disponibles para invitar:</div><div class="mc-opts">${ch.options.map(id => `<span class="chip">${rankOf(id)} · ${esc(team(id).name || '?')}</span>`).join('')}</div>${rankOf(ch.chooser) === 1 ? '<p class="mut" style="font-size:.6em">Los equipos en Rank 2 y Rank 3 no están disponibles para el Rank 1.</p>' : ''}`;
   } else h += al.length ? '<p>Ya no quedan turnos: las alianzas están conformadas.</p>' : '<p class="mut">Todavía no hay alianzas registradas. Se llenan desde la pestaña Playoffs del Head Referee.</p>';
   return h;
 }
@@ -2789,7 +2794,7 @@ function mcTeamLine(tid, col) {
   const hasNum = !!(t.number || '').toString().trim(); const say = `${t.name || '?'}${hasNum ? ', equipo ' + t.number : ''}${ri.robot ? ', con su robot ' + ri.robot : ''}.${ri.phrase ? ' “' + ri.phrase + '”' : ''}`;
   return `<div class="mc-tm ${col}"><div class="mc-tn">${hasNum ? `<span class="mc-n">${esc(t.number)}</span>` : ''}<b>${esc(t.name || '?')}</b></div>
    <div class="mc-rb2">${ri.robot ? 'Robot: <b>' + esc(ri.robot) + '</b>' : ''}</div>${ri.phrase ? `<div class="mc-ph">“${esc(ri.phrase)}”</div>` : ''}
-   ${miss.length ? `<div class="chip or" style="margin-top:6px">Falta: ${miss.join(' y ')}</div>` : ''}
+   ${isPermY(t) ? '<div class="chip red" style="margin-top:6px">Yellow permanente</div>' : ''}${miss.length ? `<div class="chip or" style="margin-top:6px">Falta: ${miss.join(' y ')}</div>` : ''}
    <div class="mc-say">${esc(say)}</div></div>`;
 }
 function mcMatchView() {
