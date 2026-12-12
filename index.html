@@ -323,6 +323,23 @@ body.stream #toast,body.stream #modal{display:none!important}
 .camwrap{position:absolute;inset:0;background:#000;overflow:hidden}.camslot{position:absolute;top:0;height:1080px;overflow:hidden;background:#000}.camv2{position:absolute;left:50%;top:50%;background:#000;transform-origin:center}
 .camerr{position:absolute;left:0;right:0;top:420px;text-align:center;font-family:var(--f-disp);font-size:48px;color:#fff;text-shadow:0 2px 12px #000;padding:0 200px}
 body.stream.overlay .stage .ob{bottom:34px}
+
+.mc{font-size:calc(19px*var(--mcfs,1));line-height:1.45}
+.mc-tabs{display:flex;gap:8px;flex-wrap:wrap}.mc-tabs .btn{flex:1;min-width:0;padding:11px 6px;font-size:15px}.mc-tabs .btn.on{background:var(--or);color:#2a1a00}
+.mc-card{background:linear-gradient(170deg,var(--panel),var(--bg2));border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.mc-card p,.mc p{margin:.6em 0}.mc-t{font-family:var(--f-disp);font-size:1.7em;letter-spacing:.04em;margin:.1em 0 .3em;color:var(--or2)}
+.mc-who{font-size:.7em;color:var(--mut);letter-spacing:.06em}.mc-prog{font-size:.7em;color:var(--mut);margin:6px 0}
+.mc-lead{font-weight:700;color:var(--or2)}.mc-name{font-family:var(--f-disp);font-size:1.5em;font-weight:700;margin:.4em 0 0}
+.mc-win{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border:2px solid var(--or);border-radius:14px;padding:10px 16px;margin:.4em 0}
+.mc-win b{font-family:var(--f-disp);font-size:1.6em}.mc-win.empty{border-style:dashed;color:var(--mut);font-size:.8em}.mc-rb{color:var(--mut)}
+.mc-n{font-family:var(--f-disp);font-size:1.5em;font-weight:800;color:var(--or2)}.mc-judge{border-left:4px solid var(--or);padding-left:12px}
+.mc-nb{padding:16px 10px;font-size:1em}.mc-pend{display:flex;align-items:center;gap:10px;justify-content:space-between;background:rgba(242,166,59,.15);border:1px solid var(--or);border-radius:12px;padding:8px 12px;margin:8px 0;font-size:.8em}
+.mc-als{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}@media(max-width:760px){.mc-als{grid-template-columns:1fr}}
+.mc-al{border-radius:16px;padding:12px 14px;border:2px solid var(--line)}.mc-al.red{background:rgba(229,72,77,.14);border-color:var(--red2)}.mc-al.blue{background:rgba(59,130,246,.14);border-color:var(--blue2)}
+.mc-ah{font-family:var(--f-disp);letter-spacing:.14em;font-size:.9em;color:var(--mut)}
+.mc-tm{padding:10px 0;border-top:1px solid var(--line)}.mc-tm:first-of-type{border-top:0}.mc-tn{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}.mc-tn b{font-family:var(--f-disp);font-size:1.5em}
+.mc-rb2{font-size:.9em}.mc-ph{font-style:italic;color:var(--or2)}.mc-say{margin-top:6px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.25);font-size:.85em}
+.mc-next{margin-top:12px;font-size:.85em}
 .btn.sm.on{background:var(--or);color:#2a1a00;border-color:var(--or)}
 .ob.top,body.stream.overlay .stage .ob.top{bottom:auto;top:20px}
 .ob.top .ob-c0::before{display:none}.ob.top .ob-c0 img{height:54px;bottom:5px}
@@ -784,7 +801,7 @@ if (false && typeof module !== 'undefined') module.exports = { MATCH_MS, AUTO_MS
   playoffPlan, playoffChampion, simRobot, rankings, oprAll, teamStats, genSchedule, schedStats, scheduleOptions, nextChooser, buildSeries, seriesState, groupStandings, fmtClock, estTime, remainingMs, solve };
 
 // ===== NÚCLEO: Firebase, estado, utilidades, reloj sincronizado, sonido, router =====
-const APP_VERSION = 27;
+const APP_VERSION = 28;
 async function refreshApp(){
   try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister()); }
        if(window.caches){ (await caches.keys()).forEach(k=>caches.delete(k)); } }catch(e){}
@@ -1044,7 +1061,7 @@ function route() {
 }
 function canView(v, a) {
   const r = S.role;
-  if (v === 'menu' || v === 'stream' || v === 'rank' || v === 'competencia') return true;
+  if (v === 'menu' || v === 'stream' || v === 'rank' || v === 'competencia' || v === 'mc') return true;
   if (r === 'head') return true;
   if (v === 'ref') return r === a;
   if (v === 'op') return r === 'operator';
@@ -1079,6 +1096,7 @@ function render() {
   else if (r.view === 'op') html = viewOp(r);
   else if (r.view === 'competencia') html = viewComp();
   else if (r.view === 'rank') html = shell('Rankings', rankingsHTML(true), { back: true });
+  else if (r.view === 'mc') html = viewMC();
   else html = viewMenu();
   const keep = window.scrollY; app.innerHTML = html; if (keep) window.scrollTo(0, keep);
   tickBars();
@@ -1143,6 +1161,7 @@ function viewMenu() {
      ${tile('#/head', '', 'Head Referee', 'Equipos, matches, cronómetro, resultados y playoffs', head, 'Solo Head Referee')}
      ${tile('#/ref/red', 'red', 'Referee Rojo', 'Anota la alianza roja por robot', head || r === 'red', 'Solo Referee Rojo')}
      ${tile('#/ref/blue', 'blue', 'Referee Azul', 'Anota la alianza azul por robot', head || r === 'blue', 'Solo Referee Azul')}
+     ${tile('#/mc', '', 'MC · Guión', 'Guión de apertura, presentación de robots, rifa y premiación', true)}
      ${tile('#/op', '', 'Operador de stream', 'Escenas, temporizadores y anuncios', head || r === 'operator', 'Solo Operador')}
    </div>
    <div class="sponsors"><span class="mut disp" style="letter-spacing:.2em">PRESENTADO POR</span>
@@ -2562,6 +2581,219 @@ ACTS.opFtStop = () => stWrite({ ftimer: null }).catch(fail);
 ACTS.opTimerStop = () => stWrite({ timer: null }).catch(fail);
 ACTS.opAnn = () => { const t = $('#op_at').value.trim(), x = $('#op_ax').value.trim(); if (!t && !x) return toast('Escribe un título o texto', true); stWrite({ announce: { title: t, text: x, show: true }, mode: 'auto', scene: 'auto' }).catch(fail); };
 ACTS.opAnnOff = () => stWrite({ announce: { ...(ctlS().announce || {}), show: false } }).catch(fail);
+
+// ===== MC: guion para el maestro de ceremonias =====
+const MC_ROBOTS = {
+  '2104': { robot: 'Hulk', phrase: 'Los más tralaleritos' },
+  '4036': { robot: "D' Roomba", phrase: 'from fission to fussion' },
+  '2378': { robot: 'Fawkes', phrase: 'Renacidos de las cenizas y listos para volar' },
+  '2785': { robot: 'Wall-E', phrase: 'Vienen desde muy lejos' },
+  '2548': { robot: 'Abyss', phrase: 'Staring back a the abyss' },
+  '704': { robot: 'Hazzard', phrase: 'Alerta, alerta código 704, es Hazmat 704' },
+};
+const MC_OPEN = [
+  { id: 'o1', who: 'Arturo', title: '1.1 Bienvenida', paras: [
+    '¡Muy buenos días a todos!',
+    'Sean bienvenidos al Winter Fest 2026 de LABBOT RESCUE. Estamos muy emocionados de recibirlos en este espacio donde la creatividad, la ingeniería, el trabajo en equipo y, por supuesto, algunos experimentos bastante interesantes serán los protagonistas.',
+    'Hoy nuestro laboratorio abre sus puertas para recibir a jóvenes investigadores que vienen preparados para resolver problemas, poner a prueba sus ideas y demostrar de qué están hechos sus robots.',
+    'Esperamos que hayan traído sus mejores ideas, mucha actitud y, sobre todo, ¡que nadie haya olvidado sus lentes de seguridad! Porque hoy las ideas van a volar... aunque esperamos que los robots no.'] },
+  { id: 'o2', who: 'Capitanes', title: '1.2 Objetivo de Ingeniería · Capitanes en Einstein', paras: [
+    'En LABBOT RESCUE, desde el área de Ingeniería, tenemos una meta muy clara: convertirnos en capitanes de una alianza ganadora de división en el FIRST Championship, en Houston.',
+    'Este objetivo representa mucho más que construir un robot competitivo. Implica desarrollar nuestras capacidades técnicas, fortalecer nuestras estrategias, aprender de otros equipos y demostrar que podemos competir al más alto nivel.',
+    'Para lograrlo, necesitamos preparación, innovación, disciplina y, sobre todo, la capacidad de trabajar en equipo.'] },
+  { id: 'o3', who: '', title: '1.3 Objetivo de Community', paras: [
+    'Pero sabemos que el impacto de un equipo de robótica no se mide únicamente por sus resultados dentro de la cancha.',
+    'Desde Community, nuestro objetivo es llevar la ciencia, la tecnología y la robótica más allá de nuestro taller, acercándolas a nuestra comunidad e inspirando a más jóvenes a descubrir lo que pueden lograr.',
+    'Buscamos generar oportunidades, compartir conocimientos y demostrar que la tecnología también puede ser una herramienta para transformar nuestro entorno.'] },
+  { id: 'o4', who: '', title: '1.4 Objetivo general del equipo', paras: [
+    'Cuando unimos estos dos objetivos, encontramos lo que realmente representa a LAMBOT RESCUE.',
+    'Queremos ser un equipo que destaque tanto por su excelencia en ingeniería como por el impacto positivo que genera en su comunidad.',
+    'Buscamos demostrar que podemos alcanzar grandes metas dentro de la competencia, mientras inspiramos, compartimos y abrimos oportunidades para que más personas formen parte de la ciencia y la tecnología.',
+    'Porque para nosotros, el éxito no solamente está en llegar más lejos, sino en cuántas personas podemos llevar con nosotros en el camino.'] },
+  { id: 'o5', who: '', title: '1.5 Introducción al Winter Fest', paras: [
+    'Y precisamente por eso existe Winter Fest.',
+    'Nosotros creemos que los estudiantes son quienes realmente van a lograr los grandes cambios del futuro. Pero para hacerlo, necesitan espacios donde puedan experimentar, tomar decisiones, resolver problemas y aprender de sus propios resultados.',
+    'Winter Fest nace como una simulación de una competencia de robótica, diseñada para que los alumnos vivan una experiencia cercana a FIRST y desarrollen habilidades tanto técnicas como personales.',
+    'Aquí no solamente se trata de qué robot es más rápido o qué equipo consigue más puntos. Se trata de aprender a colaborar, comunicar ideas, adaptarse y encontrar soluciones bajo presión.',
+    'Queremos que cada participante se lleve algo de esta experiencia: nuevos conocimientos, confianza en sus capacidades y la motivación para seguir explorando el mundo de la robótica.',
+    'Porque en la ciencia, como en la robótica, no todos los experimentos salen como esperamos. Pero cada intento nos acerca un poco más a la solución.',
+    'Y recuerden: ¡si algo sale mal, no es un fracaso, es un resultado experimental que todavía necesita ajustes!'] },
+  { id: 'o6', who: '', title: '1.6 Presentación del reto', paras: [
+    'Ha llegado el momento de conocer el desafío que pondrá a prueba sus habilidades durante esta jornada.',
+    'Les pido prestar mucha atención porque cada detalle puede marcar la diferencia entre un experimento exitoso y una visita inesperada al taller de reparaciones.',
+    '¡Vamos a conocer el reto de este Winter Fest 2026!'] },
+  { id: 'o7', who: '', title: '1.7 Agradecimientos y cierre de apertura', paras: [
+    '¡Ahora sí! Esperamos que disfruten muchísimo esta experiencia, que aprendan, hagan nuevos amigos y, sobre todo, que se atrevan a probar cosas nuevas.',
+    'Queremos agradecer especialmente a nuestros patrocinadores, quienes hacen posible que iniciativas como esta sigan creciendo y acercando la robótica a más estudiantes.',
+    'También agradecemos a los padres de familia por su confianza y apoyo, y a todos los mentores, voluntarios y colaboradores que hicieron posible este evento.',
+    '¡Bienvenidos al Winter Fest 2026 de LAMBOT RESCUE!',
+    '¡Que comience el experimento!'] },
+];
+const MC_RAFFLE = [
+  { id: 'r1', who: 'Arturo', draft: true, title: 'Rifa 1 · Antes de la Final 1', paras: [
+    'Antes de pasar a las finales, tenemos una sorpresa para todos los que nos acompañan hoy en el laboratorio.',
+    'Llegó el momento de la rifa LamBot. Y como en todo buen experimento, aquí también interviene un poco de suerte.',
+    'En este momento se entregan los boletos, así que estén atentos a los voluntarios que pasarán con ellos. Guarden muy bien su boleto, porque más adelante vamos a anunciar a los ganadores.',
+    '¡Mucha suerte a todos y que la química esté de su lado!'] },
+  { id: 'r2', who: 'Arturo', draft: true, title: 'Rifa 2 · Entre la Final 1 y la Final 2', paras: [
+    'Continuando con la rifa LamBot: seguimos con la entrega de boletos para quienes todavía no tienen el suyo.',
+    'Recuerden que son varios premios, así que todos tienen oportunidad. Revisen sus boletos y manténganlos a la mano.',
+    'Y ahora, de regreso a la cancha: ¡vamos con la Final 2!'] },
+  { id: 'r3', who: 'Arturo', draft: true, title: 'Rifa 3 · Anunciar premios (repetir por cada premio)', paras: [
+    'Ha llegado el momento más esperado de la rifa LamBot. Tengan listos sus boletos.',
+    'El siguiente premio de nuestra rifa es: (nombre del premio).',
+    'Y el número ganador es... (número del boleto). Si tienes ese boleto, ¡acércate a recoger tu premio!',
+    '¡Un fuerte aplauso para nuestro ganador o ganadora! Seguimos con el siguiente premio.'] },
+];
+const MC_CLOSE = [
+  { id: 'c1', who: 'Arturo', title: '3.1 Bienvenida a la clausura', paras: [
+    '¡Después de una jornada llena de retos, aprendizaje, estrategia y algunos experimentos inesperados, hemos llegado al final de nuestro Winter Fest 2026!',
+    'Hoy vimos cómo las ideas se transformaron en prototipos, cómo los equipos enfrentaron desafíos y cómo cada participante demostró que tiene mucho que aportar al mundo de la robótica.',
+    'Esperamos que se lleven mucho más que una experiencia de competencia: nuevos aprendizajes, amistades, inspiración y ganas de seguir explorando.',
+    'Porque en este laboratorio todos los participantes se llevan algo valioso. Aunque algunos se llevan premios... ¡y otros se llevan una lista de cosas que tendrán que corregir para la próxima versión de su robot!'] },
+  { id: 'c2', who: 'Arturo', title: '3.2 Introducción a la premiación', paras: [
+    'Ha llegado el momento de reconocer el esfuerzo, la creatividad y las habilidades que demostraron nuestros equipos.',
+    'Cada reconocimiento representa algo importante: no solamente los resultados obtenidos, sino también los valores y capacidades que hacen especial a nuestra comunidad FIRST.',
+    'Durante esta ceremonia reconoceremos tanto el desempeño técnico como el espíritu de equipo, la creatividad y el impacto que cada participante puede generar.'] },
+  { id: 'c3', who: 'Arturo', award: 'spirit', title: 'Team Spirit Award', paras: [
+    'El Team Spirit Award se otorga al equipo que muestre un espíritu de apoyo, respeto, Coopertition, Gracious Professionalism y por supuesto diversión durante la competencia. Incluye la actitud de sus participantes, así como la imagen del equipo y su comunidad.'] },
+  { id: 'c4', who: 'Arturo', award: 'design', title: 'Design Award', paras: [
+    'El Design Award se otorga al equipo que muestre un mejor equilibrio entre los elementos de estética y diseño de su robot. Dentro de este, se espera ver diseños elegantes y con un perfil ingenieril alto, que demuestran una habilidad de diseño superior.'] },
+  { id: 'c5', who: 'Arturo', award: 'auto', title: 'Autonomous Award', paras: [
+    'Se otorga al equipo que muestre un manejo ejemplar de los componentes eléctricos, así como la programación para lograr una correcta interacción entre el robot y su entorno. Se considera la elegancia del funcionamiento del robot, así como la facilidad de manejo e interacciones durante el match que dependen de la programación y su interacción con piezas mecánicas.'] },
+  { id: 'c6', who: 'Arturo', award: 'reveal', title: 'Robot Reveal Award', judgeLead: 'Esto es lo que los jueces tienen que decir del ganador:', paras: [
+    'A continuación tenemos el premio del “Robot Reveal”, se le otorga al equipo que use de la mejor manera los recursos a su alcance, junto a su robot, para crear un video dinámico donde se presente el robot, las funciones del mismo, y el trabajo en equipo, junto a canciones representativas del equipo, o de su agrado.'] },
+  { id: 'c7', who: 'Arturo', award: 'eng', title: 'Excellence in Engineering Award', paras: [
+    'El Excellence in Engineering Award se otorga al equipo que muestre la excelencia en el manejo de diseño, ensamblaje y funcionamiento de sus mecanismos, desde la preparación del equipo hasta su participación en los matches.'] },
+  { id: 'c8', who: 'Arturo', win: 'pick', title: 'Winner · 1st Pick', paras: [
+    'Ahora pasamos a los reconocimientos de competencia.',
+    'El siguiente reconocimiento es para el equipo ganador de la competencia como 1° pick de la alianza ganadora, destacando su desempeño y participación durante la competencia.'] },
+  { id: 'c9', who: 'Arturo', win: 'captain', title: 'Winner · Alliance Captain', paras: [
+    'Llegamos a uno de los momentos más esperados: reconocer a quienes lograron liderar la alianza ganadora.',
+    'Este reconocimiento es para el Alliance Captain, el equipo que encabezó la alianza ganadora y demostró estrategia, coordinación y liderazgo durante la competencia.',
+    '¡Un fuerte aplauso para nuestro equipo ganador!'] },
+  { id: 'c10', who: 'Arturo', title: 'Embajadores · Invitación', paras: [
+    'En este momento, quiero invitar a Néstor para que nos acompañe y realice la entrega de los reconocimientos a nuestros embajadores.',
+    '(Arturo toma el micrófono.)'] },
+  { id: 'c11', who: 'Néstor', title: 'Embajadores · Introducción', paras: [
+    'Antes de continuar con la premiación, nos gustaría tomar un momento para anunciar a los alumnos que van a formar parte de la Segunda Generación de Embajadores LamBot.',
+    'Un embajador Lambot es un alumno al cual se le da un espacio en las redes oficiales del equipo para transmitir con la audiencia cómo es que él/ella experimenta formar parte de LamBot 3478 y de la comunidad FIRST. Es ejemplo de los valores que representan tanto al equipo como a la competencia y se le reconoce su compromiso y dedicación que ha mostrado durante su trayectoria en temporadas pasadas.'] },
+  { id: 'c12', who: 'Néstor', amb: 0, title: 'Embajador 1', paras: [
+    'Nuestro primer embajador es una persona comprometida, que busca impulsar a su audiencia a buscar su pasión como para él es la robótica. Su visión va mucho más allá de generar contenido, sino que busca crear comunidad más allá de las redes sociales. Nos complace nombrar a:'], after: 'Como el primer miembro de esta segunda generación.' },
+  { id: 'c13', who: 'Néstor', amb: 1, title: 'Embajador 2', paras: [
+    'Uniéndose a Poncho y completando esta segunda generación, esta persona creativa y llena de ideas entró a LamBot con una mente abierta y lista para vivir nuevas experiencias, guiada por la libertad de un caballo, busca alentar a los demás a seguir su ejemplo y dejarse sorprender.',
+    'Sin más preámbulos, la primer embajadora LamBot es:'], after: '¡Muchas felicidades a ambos y muchas gracias por representar estos valores! (Néstor devuelve el micrófono a Arturo.)' },
+  { id: 'c14', who: 'Arturo', award: 'impact', title: '3.11 Impact Award', paras: [
+    'Continuamos con uno de los reconocimientos más importantes de nuestra ceremonia: el Impact Award.',
+    'Este reconocimiento celebra a quienes demuestran que la robótica va mucho más allá de construir robots, destacando el compromiso, la colaboración y el impacto positivo que podemos generar en nuestra comunidad.',
+    'Porque el verdadero impacto de la tecnología está en cómo utilizamos nuestros conocimientos para mejorar nuestro entorno.'] },
+  { id: 'c15', who: 'Arturo', title: '3.12 Mensaje final', paras: [
+    'Antes de terminar, queremos recordarles que Winter Fest es mucho más que una competencia. Es una oportunidad para descubrir de lo que son capaces cuando trabajan juntos, se atreven a experimentar y no tienen miedo de equivocarse.',
+    'Esperamos que esta experiencia sea solamente el comienzo de muchas otras. Que sigan construyendo, programando, diseñando y buscando nuevas formas de resolver problemas.',
+    'Agradecemos nuevamente a nuestros patrocinadores, padres de familia, mentores, voluntarios, jueces y a todos los que hicieron posible este evento.',
+    'Y, especialmente, a cada uno de los participantes por confiar en nosotros y permitirnos compartir este laboratorio de ideas.',
+    'Los grandes descubrimientos no suceden de un día para otro. Se construyen con curiosidad, perseverancia y mucho trabajo en equipo.',
+    'De parte de todo LAMBOT RESCUE, esperamos que hayan disfrutado este Winter Fest 2026.',
+    '¡Muchas gracias y que nunca dejen de experimentar!'] },
+];
+const MC_AMB_FALLBACK = ['Guillermo Alfonso de Anda Navarrete', 'Ana Sofía de la Rosa Corona'];
+const MC_TABS = [['open', 'Apertura'], ['match', 'Matches'], ['raffle', 'Rifa'], ['close', 'Clausura']];
+const MC = { tab: 'open', i: { open: 0, raffle: 0, close: 0 }, mid: null, auto: true, fs: 1, last: '', pend: null };
+try { const j = JSON.parse(localStorage.getItem('mc.v1') || 'null'); if (j) { if (MC_TABS.some(t => t[0] === j.tab) || j.tab === 'datos') MC.tab = j.tab; Object.assign(MC.i, j.i || {}); MC.fs = j.fs || 1; MC.auto = j.auto !== false; } } catch (e) { }
+const mcSave = () => { try { localStorage.setItem('mc.v1', JSON.stringify({ tab: MC.tab, i: MC.i, fs: MC.fs, auto: MC.auto })); } catch (e) { } };
+const mcCan = () => S.role === 'head' || S.role === 'operator';
+function robotInfo(tid) {
+  const t = team(tid); const d = MC_ROBOTS[String(t.number || '')] || {};
+  return { robot: (t.robot || d.robot || '').trim(), phrase: (t.phrase || d.phrase || '').trim() };
+}
+const mcAllMatches = () => ['practice', 'qual', 'playoff'].flatMap(t => matchesOf(t));
+function mcDeck(tab) { return tab === 'open' ? MC_OPEN : tab === 'raffle' ? MC_RAFFLE : MC_CLOSE; }
+function mcWinnerBox(tid) {
+  if (!tid) return '<div class="mc-win empty">Todavía no hay ganador capturado en el panel del operador (Premios).</div>';
+  const ti = teamInfo(tid) || {}; const ri = robotInfo(tid);
+  return `<div class="mc-win"><span class="mc-n">${esc(ti.number || '')}</span><b>${esc(ti.name || '')}</b>${ri.robot ? `<span class="mc-rb">robot ${esc(ri.robot)}</span>` : ''}</div>`;
+}
+function mcCard(c) {
+  const ch = playoffChampion(S.playoffs, S.matches); const P = S.playoffs || {};
+  const people = peopleList();
+  let html = `<div class="mc-who">${c.who ? 'Habla: <b>' + esc(c.who) + '</b>' : ''}${c.draft ? ' <span class="chip or">Borrador, ajústalo</span>' : ''}</div><h2 class="mc-t">${esc(c.title)}</h2>`;
+  html += c.paras.map(p => `<p>${esc(p)}</p>`).join('');
+  if (c.amb != null) { const pn = (people[c.amb] || {}).name; html += `<p class="mc-name">${esc(pn || MC_AMB_FALLBACK[c.amb])}</p><div class="mut" style="font-size:.6em">${pn ? 'Nombre tomado de Embajadores en la interfaz del stream.' : 'Nombre del guión (aún no hay embajadores en la interfaz del stream).'}</div>`; }
+  if (c.after) html += `<p>${esc(c.after)}</p>`;
+  if (c.award) {
+    const tid = (ctlS().awardWin || {})[c.award]; const note = (ctlS().mcNotes || {})[c.award] || '';
+    html += `<p class="mc-lead">Y el reconocimiento es para...</p>${mcWinnerBox(tid)}`;
+    if (c.judgeLead) html += `<p>${esc(c.judgeLead)}</p>`;
+    html += mcCan() ? `<label class="field" style="font-size:.6em">Lo que dicen los jueces (rúbrica)<textarea rows="3" data-chg="mcNote" data-k="${c.award}" placeholder="Escribe aquí lo que dicen los jueces del ganador">${esc(note)}</textarea></label>`
+      : (note ? `<p class="mc-judge">${esc(note)}</p>` : '');
+  }
+  if (c.win) {
+    const al = ch ? ((P.alliances || []).find(a => a.id === ch.winner) || {}).teams || [] : [];
+    const tid = al[c.win === 'captain' ? 0 : 1];
+    html += `<p class="mc-lead">Y el reconocimiento es para...</p>` + (ch ? mcWinnerBox(tid) : '<div class="mc-win empty">Todavía no hay alianza ganadora (la final no ha terminado).</div>');
+  }
+  return html;
+}
+function mcTeamLine(tid, col) {
+  const t = team(tid); const ri = robotInfo(tid); const miss = [!ri.robot && 'nombre del robot', !ri.phrase && 'frase'].filter(Boolean);
+  const hasNum = !!(t.number || '').toString().trim(); const say = `${t.name || '?'}${hasNum ? ', equipo ' + t.number : ''}${ri.robot ? ', con su robot ' + ri.robot : ''}.${ri.phrase ? ' “' + ri.phrase + '”' : ''}`;
+  return `<div class="mc-tm ${col}"><div class="mc-tn">${hasNum ? `<span class="mc-n">${esc(t.number)}</span>` : ''}<b>${esc(t.name || '?')}</b></div>
+   <div class="mc-rb2">${ri.robot ? 'Robot: <b>' + esc(ri.robot) + '</b>' : ''}</div>${ri.phrase ? `<div class="mc-ph">“${esc(ri.phrase)}”</div>` : ''}
+   ${miss.length ? `<div class="chip or" style="margin-top:6px">Falta: ${miss.join(' y ')}</div>` : ''}
+   <div class="mc-say">${esc(say)}</div></div>`;
+}
+function mcMatchView() {
+  const list = mcAllMatches(); const cur = (MC.mid && matchById(MC.mid)) || curMatch();
+  if (!cur) return '<div class="card"><h3>Todavía no hay matches</h3><p class="mut">Cuando el Head Referee genere el rol, aquí aparece cada match con las dos alianzas.</p></div>';
+  const idx = list.findIndex(m => m.id === cur.id); const nxt = idx >= 0 ? list[idx + 1] : null;
+  const act = activeMatch(); const isAct = act && act.id === cur.id; const st = isAct ? derivedStatus() : '';
+  const stName = { running: 'En juego', paused: 'En pausa', ended: 'Terminó', idle: 'Seleccionado' }[st] || (cur.status === 'published' ? 'Ya jugado' : 'Por jugar');
+  const side = (col, nm) => `<div class="mc-al ${col}"><div class="mc-ah">${nm}${alTag(cur, col) ? ` <em class="ob-a">A${esc(String(cur[col + 'Alliance']).replace(/^A/, ''))}</em>` : ''}</div>${(cur[col] || []).map(t => mcTeamLine(t, col)).join('')}</div>`;
+  const nline = nxt ? `<div class="mc-next"><span class="mut">Sigue:</span> <b>${esc(ovlLabel(nxt))}</b> · <span style="color:var(--red)">${(nxt.red || []).map(tnum).join(' y ')}</span> vs <span style="color:var(--blue)">${(nxt.blue || []).map(tnum).join(' y ')}</span></div>` : '';
+  return `<div class="row sb" style="flex-wrap:wrap;gap:8px"><div><div class="mc-who">Presenta los robots</div><h2 class="mc-t" style="margin:0">${esc(ovlLabel(cur))}</h2></div><span class="chip ${st === 'running' ? 'gr' : 'or'}">${stName}</span></div>
+   <div class="mc-als">${side('red', 'ALIANZA ROJA')}${side('blue', 'ALIANZA AZUL')}</div>${nline}
+   <div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px"><button class="btn" data-act="mcMatchNav" data-d="-1" ${idx <= 0 ? 'disabled' : ''}>◀ Match anterior</button><button class="btn" data-act="mcMatchNav" data-d="1" ${idx < 0 || idx >= list.length - 1 ? 'disabled' : ''}>Match siguiente ▶</button>${MC.mid ? '<button class="btn primary" data-act="mcFollow">Volver al match en curso</button>' : ''}</div>`;
+}
+function mcDatos() {
+  if (S.role !== 'head') return '<div class="card"><h3>Datos de presentación</h3><p class="mut">Solo el Head Referee puede editar los nombres de robot y frases (inicia sesión con tu cuenta).</p></div>';
+  return `<div class="card"><h3>Datos de presentación de los equipos</h3><p class="mut" style="font-size:13px">Nombre del robot y frase que lee el MC. Los equipos que ya venían en el guión aparecen llenos; completa Vitronik 1 y 2 cuando los tengas. Se guardan al salir del campo.</p>
+   <div style="display:grid;gap:12px;margin-top:10px">${S.teams.map(t => { const ri = robotInfo(t.id); return `<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><div style="min-width:150px"><b>${esc(t.name)}</b><div class="mut" style="font-size:12px">${esc(t.number || 'sin número')}</div></div>
+    <label class="field grow" style="min-width:150px">Robot<input value="${esc(ri.robot)}" data-chg="tSave" data-id="${esc(t.id)}" data-f="robot"></label>
+    <label class="field grow" style="min-width:220px">Frase de presentación<input value="${esc(ri.phrase)}" data-chg="tSave" data-id="${esc(t.id)}" data-f="phrase"></label></div>`; }).join('')}</div></div>`;
+}
+function mcAutoFollow() {
+  const ch = playoffChampion(S.playoffs, S.matches); const c = ctlM();
+  const key = ch ? 'close' : (c.matchId ? 'match:' + c.matchId : '');
+  if (key === MC.last) return; MC.last = key; if (!key || !MC.auto) return;
+  const target = ch ? 'close' : 'match'; const running = ['running', 'paused', 'ended'].includes(derivedStatus());
+  const canYank = MC.tab === 'match' || (MC.tab === 'open' && running) || (ch && MC.tab !== 'raffle' && MC.tab !== 'datos' && MC.tab !== 'close');
+  if (canYank) { MC.tab = target; if (target === 'match') MC.mid = null; if (target === 'close') MC.i.close = 0; MC.pend = null; mcSave(); }
+  else if (MC.tab !== target) MC.pend = target;
+}
+function viewMC() {
+  mcAutoFollow();
+  const tabs = MC_TABS.concat(S.role === 'head' ? [['datos', 'Datos']] : []);
+  const deck = mcDeck(MC.tab); let body = '';
+  if (MC.tab === 'match') body = mcMatchView();
+  else if (MC.tab === 'datos') body = mcDatos();
+  else { const n = deck.length; const i = Math.min(Math.max(MC.i[MC.tab] || 0, 0), n - 1); MC.i[MC.tab] = i;
+    body = `<div class="mc-prog">Tarjeta ${i + 1} de ${n}</div><div class="mc-card">${mcCard(deck[i])}</div>
+     <div class="row" style="gap:10px;margin-top:14px"><button class="btn grow mc-nb" data-act="mcNav" data-d="-1" ${i === 0 ? 'disabled' : ''}>◀ Anterior</button><button class="btn primary grow mc-nb" data-act="mcNav" data-d="1" ${i === n - 1 ? 'disabled' : ''}>Siguiente ▶</button></div>`; }
+  const pend = MC.pend && MC.pend !== MC.tab ? `<div class="mc-pend"><span>El evento avanzó: ${MC.pend === 'close' ? 'ya hay campeón' : 'cambió el match'}.</span><button class="btn primary sm" data-act="mcGoPend">Ir ahora</button></div>` : '';
+  const inner = `<div class="mc" style="--mcfs:${MC.fs}">
+   <div class="mc-tabs">${tabs.map(([k, n]) => `<button class="btn ${MC.tab === k ? 'on' : ''}" data-act="mcTab" data-t="${k}">${n}</button>`).join('')}</div>
+   <div class="row" style="gap:10px;margin:8px 0;flex-wrap:wrap;align-items:center"><label class="row" style="gap:6px;font-size:14px"><input type="checkbox" ${MC.auto ? 'checked' : ''} data-chg="mcAuto"> Seguir el evento automáticamente</label><span class="grow"></span><button class="btn sm" data-act="mcFs" data-d="-0.1">A−</button><button class="btn sm" data-act="mcFs" data-d="0.1">A+</button></div>
+   ${pend}${body}</div>`;
+  return shell('MC · Guión', inner, { back: true });
+}
+ACTS.mcTab = el => { MC.tab = el.dataset.t; if (MC.pend === MC.tab) MC.pend = null; mcSave(); scheduleRender(); };
+ACTS.mcNav = el => { const n = mcDeck(MC.tab).length; MC.i[MC.tab] = Math.min(Math.max((MC.i[MC.tab] || 0) + Number(el.dataset.d), 0), n - 1); mcSave(); scheduleRender(); window.scrollTo(0, 0); };
+ACTS.mcMatchNav = el => { const list = mcAllMatches(); const cur = (MC.mid && matchById(MC.mid)) || curMatch(); const i = list.findIndex(m => cur && m.id === cur.id); const nx = list[i + Number(el.dataset.d)]; if (nx) { MC.mid = nx.id; scheduleRender(); } };
+ACTS.mcFollow = () => { MC.mid = null; scheduleRender(); };
+ACTS.mcGoPend = () => { MC.tab = MC.pend; if (MC.tab === 'match') MC.mid = null; if (MC.tab === 'close') MC.i.close = 0; MC.pend = null; mcSave(); scheduleRender(); };
+ACTS.mcAuto = el => { MC.auto = el.checked; mcSave(); };
+ACTS.mcFs = el => { MC.fs = Math.min(1.8, Math.max(0.7, Math.round((MC.fs + Number(el.dataset.d)) * 10) / 10)); mcSave(); scheduleRender(); };
+ACTS.mcNote = el => stWrite({ mcNotes: { ...(ctlS().mcNotes || {}), [el.dataset.k]: el.value.trim() } }).then(() => toast('Guardado')).catch(fail);
 
 // ===== ARRANQUE =====
 const SEED_TEAMS = [['Psycho Robotics', '2548'], ['A.X.I.O.M', '2785'], ['Pheonix', '2378'], ['Hazmat', '704'], ['Pragmatic Pibbles', '2104'], ['Atomix', '4036'], ['Vitronik 1', ''], ['Vitronik 2', '']];
