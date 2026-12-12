@@ -715,7 +715,7 @@ function nextChooser(rank, alliances) {
   const used = new Set(alliances.flatMap(a => a.teams));
   const left = rank.filter(r => !used.has(r.id)); if (left.length < 2) return null;
   const chooser = left[0]; let opts = left.slice(1);
-  if (chooser.rank === 1) opts = opts.filter(r => r.rank !== 2 && r.rank !== 3);
+  if (chooser.rank === 1) opts = opts.filter(r => r.rank !== 2);
   return { chooser: chooser.id, options: opts.map(o => o.id) };
 }
 function buildSeries(alliances) {
@@ -802,7 +802,7 @@ if (false && typeof module !== 'undefined') module.exports = { MATCH_MS, AUTO_MS
   playoffPlan, playoffChampion, simRobot, rankings, oprAll, teamStats, genSchedule, schedStats, scheduleOptions, nextChooser, buildSeries, seriesState, groupStandings, fmtClock, estTime, remainingMs, solve };
 
 // ===== NÚCLEO: Firebase, estado, utilidades, reloj sincronizado, sonido, router =====
-const APP_VERSION = 32;
+const APP_VERSION = 33;
 async function refreshApp(){
   try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister()); }
        if(window.caches){ (await caches.keys()).forEach(k=>caches.delete(k)); } }catch(e){}
@@ -1717,12 +1717,12 @@ function tabPlayoffs() {
     }).join('');
     const pool = rk.map(r => {
       const u = used.get(r.id); const isCh = ch && ch.chooser === r.id; const av = opts.has(r.id);
-      const why = u ? `En ${u.a}` : isCh ? 'Le toca elegir' : av ? 'Disponible' : (ch && ch.chooser && rk.find(z => z.id === ch.chooser).rank === 1 && (r.rank === 2 || r.rank === 3) ? 'Rank ' + r.rank + ' no elegible' : 'No disponible');
+      const why = u ? `En ${u.a}` : isCh ? 'Le toca elegir' : av ? 'Disponible' : (ch && ch.chooser && rk.find(z => z.id === ch.chooser).rank === 1 && r.rank === 2 ? 'Rank ' + r.rank + ' no elegible' : 'No disponible');
       return `<button class="pt ${u ? 'used' : isCh ? 'chooser' : av ? 'avail' : 'blocked'}" ${av ? `data-act="poPick" data-t="${esc(r.id)}"` : 'disabled'}><span class="rn">${r.rank}</span><span class="tn2"><b>${esc(tnum(r.id))}</b><i>${esc(tname(r.id))}</i></span><span class="op">OPR ${r.opr.toFixed(1)}<br>${r.rp} RP</span><span class="why">${why}</span></button>`;
     }).join('');
     h += `<div class="card" style="margin-bottom:12px"><div class="row sb"><div><h3>Selección de alianzas</h3><p class="mut" style="margin:2px 0 0">${ch ? `Turno de <b style="color:var(--or)">${next}</b>: el capitán <b style="color:var(--txt)">${esc(tlabel(ch.chooser))}</b> elige un compañero. Toca un equipo verde.` : al.length ? 'Todas las alianzas están completas.' : 'No hay equipos suficientes.'}</p></div>
       <div class="row">${al.length ? '<button class="btn ghost" data-act="poUndo">↶ Deshacer última elección</button>' : ''}${!ch && al.length ? '<button class="btn primary lg" data-act="poStart">Iniciar playoffs: la app arma los matches</button>' : ''}</div></div>
-      <p class="mut" style="font-size:12px;margin-top:6px">El Rank 1 no puede elegir al Rank 2 ni al Rank 3. El stream muestra las alianzas mientras eliges.</p></div>
+      <p class="mut" style="font-size:12px;margin-top:6px">El Rank 1 no puede elegir al Rank 2. El stream muestra las alianzas mientras eliges.</p></div>
      <div class="draft"><div><h4 class="dh">Equipos por ranking</h4><div class="pool">${pool}</div></div><div><h4 class="dh">Alianzas</h4><div class="albs">${alSlots}</div></div></div>`;
     return h;
   }
@@ -2644,7 +2644,7 @@ const MC_ALIANZAS = [
     'Pasemos a la selección de alianzas.'] },
   { id: 'a2', who: 'Arturo', draft: true, title: 'Reglas de la selección', paras: [
     'El orden sale del ranking final de los qualification matches. Una vez publicado, el resultado es inapelable.',
-    'El equipo en primer lugar es el primero en elegir. Una regla importante: el Rank 1 no puede elegir a los equipos que quedaron en Rank 2 ni en Rank 3.',
+    'El equipo en primer lugar es el primero en elegir. Una regla importante: el Rank 1 no puede elegir al equipo que quedó en Rank 2.',
     'Después le toca elegir al mejor rankeado de los equipos que todavía no están en una alianza. Ese equipo puede elegir a cualquiera que siga disponible, incluso al que está justo debajo de él en el ranking.',
     'Cada equipo manda a un representante a la cancha para hablar con los demás y con los encargados de cancha. Todo se hace con respeto, siguiendo Coopertition y Gracious Professionalism.'] },
   { id: 'a3', who: 'Arturo', draft: true, title: 'Cómo funcionan los playoffs', paras: [
@@ -2762,7 +2762,7 @@ function mcDyn(c) {
   if (al.length) { const last = al[al.length - 1]; h += `<p class="mc-lead">${esc(last.id)} conformada: ${nm(last.teams[0])} y ${nm(last.teams[1])}. ¡Un fuerte aplauso!</p>`; }
   if (ch) {
     const rankOf = id => (rk.find(r => r.id === id) || {}).rank;
-    h += `<p>Alianza ${al.length + 1}. El turno es del equipo <b>${nm(ch.chooser)}</b>, que va en el lugar ${rankOf(ch.chooser)} del ranking. Adelante, ¿a qué equipo invitan?</p><div class="mut" style="font-size:.6em">Equipos disponibles para invitar:</div><div class="mc-opts">${ch.options.map(id => `<span class="chip">${rankOf(id)} · ${esc(team(id).name || '?')}</span>`).join('')}</div>${rankOf(ch.chooser) === 1 ? '<p class="mut" style="font-size:.6em">Los equipos en Rank 2 y Rank 3 no están disponibles para el Rank 1.</p>' : ''}`;
+    h += `<p>Alianza ${al.length + 1}. El turno es del equipo <b>${nm(ch.chooser)}</b>, que va en el lugar ${rankOf(ch.chooser)} del ranking. Adelante, ¿a qué equipo invitan?</p><div class="mut" style="font-size:.6em">Equipos disponibles para invitar:</div><div class="mc-opts">${ch.options.map(id => `<span class="chip">${rankOf(id)} · ${esc(team(id).name || '?')}</span>`).join('')}</div>${rankOf(ch.chooser) === 1 ? '<p class="mut" style="font-size:.6em">El equipo en Rank 2 no está disponible para el Rank 1.</p>' : ''}`;
   } else h += al.length ? '<p>Ya no quedan turnos: las alianzas están conformadas.</p>' : '<p class="mut">Todavía no hay alianzas registradas. Se llenan desde la pestaña Playoffs del Head Referee.</p>';
   return h;
 }
