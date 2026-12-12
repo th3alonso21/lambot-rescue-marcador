@@ -801,7 +801,7 @@ if (false && typeof module !== 'undefined') module.exports = { MATCH_MS, AUTO_MS
   playoffPlan, playoffChampion, simRobot, rankings, oprAll, teamStats, genSchedule, schedStats, scheduleOptions, nextChooser, buildSeries, seriesState, groupStandings, fmtClock, estTime, remainingMs, solve };
 
 // ===== NÚCLEO: Firebase, estado, utilidades, reloj sincronizado, sonido, router =====
-const APP_VERSION = 28;
+const APP_VERSION = 29;
 async function refreshApp(){
   try{ if(navigator.serviceWorker){ (await navigator.serviceWorker.getRegistrations()).forEach(r=>r.unregister()); }
        if(window.caches){ (await caches.keys()).forEach(k=>caches.delete(k)); } }catch(e){}
@@ -2630,20 +2630,27 @@ const MC_OPEN = [
     '¡Que comience el experimento!'] },
 ];
 const MC_RAFFLE = [
-  { id: 'r1', who: 'Arturo', draft: true, title: 'Rifa 1 · Antes de la Final 1', paras: [
-    'Antes de pasar a las finales, tenemos una sorpresa para todos los que nos acompañan hoy en el laboratorio.',
-    'Llegó el momento de la rifa LamBot. Y como en todo buen experimento, aquí también interviene un poco de suerte.',
-    'En este momento se entregan los boletos, así que estén atentos a los voluntarios que pasarán con ellos. Guarden muy bien su boleto, porque más adelante vamos a anunciar a los ganadores.',
-    '¡Mucha suerte a todos y que la química esté de su lado!'] },
-  { id: 'r2', who: 'Arturo', draft: true, title: 'Rifa 2 · Entre la Final 1 y la Final 2', paras: [
-    'Continuando con la rifa LamBot: seguimos con la entrega de boletos para quienes todavía no tienen el suyo.',
-    'Recuerden que son varios premios, así que todos tienen oportunidad. Revisen sus boletos y manténganlos a la mano.',
+  { id: 'r1', who: 'Arturo', draft: true, title: 'Rifa 1 · Presentación (antes de la Final 1)', paras: [
+    'Antes de pasar a las finales, queremos hablarles de algo que también ayuda a que eventos como este sigan creciendo: la Rifa LamBot 2026.',
+    'Los boletos fueron vendidos por nuestros propios alumnos, y queremos agradecerles muchísimo su esfuerzo. Todos los boletos vendidos ya están aquí, en nuestro bowl, esperando su momento.',
+    'Vamos a rifar tres premios. En tercer lugar, una tarjeta de Amazon de 1,500 pesos. En segundo lugar, un reloj Garmin Forerunner 55. Y en primer lugar, una cámara Osmo Pocket 3.',
+    'Tengan a la mano su boleto, porque el sorteo se hace aquí mismo, entre la Final 1 y la Final 2. También se transmite por Instagram en @Lambot3478. ¡Mucha suerte a todos!'] },
+  { id: 'r2', who: 'Arturo', draft: true, rnote: true, title: 'Rifa 2 · Tercer lugar (entre la Final 1 y la Final 2)', paras: [
+    'Continuando con la Rifa LamBot 2026: llegó el momento de sacar a nuestros ganadores.',
+    'Vamos a empezar con el tercer lugar: una tarjeta de Amazon de 1,500 pesos.',
+    '(Se saca un boleto del bowl.)',
+    'Y el boleto ganador es... (nombre o número del boleto). ¡Felicidades! Acércate a recibir tu premio.'] },
+  { id: 'r3', who: 'Arturo', draft: true, rnote: true, title: 'Rifa 3 · Segundo lugar', paras: [
+    'Seguimos con la rifa. Ahora vamos con el segundo lugar: un reloj Garmin Forerunner 55.',
+    '(Se saca un boleto del bowl.)',
+    'El boleto ganador es... (nombre o número del boleto). ¡Un fuerte aplauso!'] },
+  { id: 'r4', who: 'Arturo', draft: true, rnote: true, title: 'Rifa 4 · Primer lugar', paras: [
+    'Llegamos al premio más esperado de la rifa: el primer lugar, una cámara Osmo Pocket 3.',
+    'Tengan listos sus boletos. (Se saca un boleto del bowl.)',
+    'Y el ganador de la cámara Osmo Pocket 3 es... (nombre o número del boleto). ¡Muchas felicidades!'] },
+  { id: 'r5', who: 'Arturo', draft: true, title: 'Rifa 5 · Cierre y regreso a la cancha', paras: [
+    'Gracias a todos los que compraron un boleto, y gracias a los alumnos que se encargaron de venderlos. Con su apoyo, LamBot sigue adelante.',
     'Y ahora, de regreso a la cancha: ¡vamos con la Final 2!'] },
-  { id: 'r3', who: 'Arturo', draft: true, title: 'Rifa 3 · Anunciar premios (repetir por cada premio)', paras: [
-    'Ha llegado el momento más esperado de la rifa LamBot. Tengan listos sus boletos.',
-    'El siguiente premio de nuestra rifa es: (nombre del premio).',
-    'Y el número ganador es... (número del boleto). Si tienes ese boleto, ¡acércate a recoger tu premio!',
-    '¡Un fuerte aplauso para nuestro ganador o ganadora! Seguimos con el siguiente premio.'] },
 ];
 const MC_CLOSE = [
   { id: 'c1', who: 'Arturo', title: '3.1 Bienvenida a la clausura', paras: [
@@ -2727,6 +2734,7 @@ function mcCard(c) {
     html += mcCan() ? `<label class="field" style="font-size:.6em">Lo que dicen los jueces (rúbrica)<textarea rows="3" data-chg="mcNote" data-k="${c.award}" placeholder="Escribe aquí lo que dicen los jueces del ganador">${esc(note)}</textarea></label>`
       : (note ? `<p class="mc-judge">${esc(note)}</p>` : '');
   }
+  if (c.rnote) { const note = (ctlS().mcNotes || {})[c.id] || ''; html += mcCan() ? `<label class="field" style="font-size:.6em">Boleto ganador / nombre (para registro)<textarea rows="2" data-chg="mcNote" data-k="${c.id}" placeholder="Número de boleto y nombre de quien ganó">${esc(note)}</textarea></label>` : (note ? `<p class="mc-judge">${esc(note)}</p>` : ''); }
   if (c.win) {
     const al = ch ? ((P.alliances || []).find(a => a.id === ch.winner) || {}).teams || [] : [];
     const tid = al[c.win === 'captain' ? 0 : 1];
